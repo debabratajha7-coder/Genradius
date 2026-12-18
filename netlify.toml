@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+
+# Turbopack (Next 16+) persists env values in build cache (.sst). Those files
+# are never published, but Netlify secrets scanning still fails the deploy.
+# Omit only cache paths — keep scanning the rest of the build output.
+[build.environment]
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache/**,.next/cache/**"

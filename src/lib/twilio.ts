@@ -4,6 +4,11 @@ const OTP_STORE = globalThis as unknown as {
   __genradiusOtp?: Map<string, { code: string; expires: number }>;
 };
 
+/** Computed access so bundlers don't inline secret values at build time. */
+function env(key: string): string | undefined {
+  return process.env[key];
+}
+
 function otpStore() {
   if (!OTP_STORE.__genradiusOtp) {
     OTP_STORE.__genradiusOtp = new Map();
@@ -13,17 +18,14 @@ function otpStore() {
 
 export function isTwilioConfigured(): boolean {
   return Boolean(
-    process.env.TWILIO_ACCOUNT_SID &&
-      process.env.TWILIO_AUTH_TOKEN &&
-      (process.env.TWILIO_VERIFY_SERVICE_SID || process.env.TWILIO_PHONE_NUMBER),
+    env("TWILIO_ACCOUNT_SID") &&
+      env("TWILIO_AUTH_TOKEN") &&
+      (env("TWILIO_VERIFY_SERVICE_SID") || env("TWILIO_PHONE_NUMBER")),
   );
 }
 
 function client() {
-  return twilio(
-    process.env.TWILIO_ACCOUNT_SID!,
-    process.env.TWILIO_AUTH_TOKEN!,
-  );
+  return twilio(env("TWILIO_ACCOUNT_SID")!, env("TWILIO_AUTH_TOKEN")!);
 }
 
 /** Send OTP via Twilio Verify (preferred) or SMS fallback / local mock. */
@@ -46,7 +48,7 @@ export async function sendPhoneOtp(phone: string): Promise<{
     };
   }
 
-  const verifySid = process.env.TWILIO_VERIFY_SERVICE_SID;
+  const verifySid = env("TWILIO_VERIFY_SERVICE_SID");
   if (verifySid) {
     await client().verify.v2.services(verifySid).verifications.create({
       to: phone,
@@ -62,7 +64,7 @@ export async function sendPhoneOtp(phone: string): Promise<{
   });
   await client().messages.create({
     to: phone,
-    from: process.env.TWILIO_PHONE_NUMBER!,
+    from: env("TWILIO_PHONE_NUMBER")!,
     body: `Your Genradius login code is ${code}. Valid for 10 minutes.`,
   });
   return { ok: true, message: "OTP sent via SMS." };
@@ -86,7 +88,7 @@ export async function checkPhoneOtp(
     return ok;
   }
 
-  const verifySid = process.env.TWILIO_VERIFY_SERVICE_SID;
+  const verifySid = env("TWILIO_VERIFY_SERVICE_SID");
   if (verifySid) {
     const result = await client()
       .verify.v2.services(verifySid)
