@@ -5,7 +5,7 @@ import Subscriber from "@/models/Subscriber";
 import { clearUserSession, getUserSession } from "@/lib/user-auth";
 import { deleteUserAccount } from "@/lib/users";
 
-export const DELETE_REASONS = [
+const DELETE_REASONS = [
   { id: "too_many_emails", label: "Too many emails / notifications" },
   { id: "privacy", label: "Privacy concerns" },
   { id: "not_using", label: "I’m not using Genradius anymore" },
