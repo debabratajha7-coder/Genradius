@@ -9,4 +9,4 @@
 # skips when not configured) so their values cannot trip the scanner.
 [build.environment]
   SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/**,.netlify/functions-internal/**,.netlify/deploy/**,.next/cache/**,.env.example"
-  SECRETS_SCAN_OMIT_KEYS = "PHONEPE_ENV,PHONEPE_CLIENT_VERSION,NEXT_PUBLIC_APP_URL,CLOUDINARY_CLOUD_NAME,RESEND_FROM"
+  SECRETS_SCAN_OMIT_KEYS = "PHONEPE_ENV,PHONEPE_CLIENT_VERSION,NEXT_PUBLIC_APP_URL,CLOUDINARY_CLOUD_NAME,RESEND_FROM,QIKINK_ENV"

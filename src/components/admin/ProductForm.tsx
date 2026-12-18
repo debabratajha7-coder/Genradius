@@ -79,6 +79,7 @@ export function ProductForm({
         categorySlugs: [form.categorySlug],
         collectionTags,
         sizes: form.sizes,
+        qikinkSkuBySize: form.qikinkSkus,
         featured,
         active: form.active,
         rating: Number(form.rating) || 4.5,
@@ -247,6 +248,16 @@ export function ProductForm({
           />
         </label>
       </div>
+
+      <label className="block space-y-1 text-xs font-extrabold uppercase">
+        Qikink SKUs by size (optional — Size:SKU, comma-separated)
+        <input
+          className={field}
+          value={form.qikinkSkus}
+          onChange={(e) => set("qikinkSkus", e.target.value)}
+          placeholder="S:v-101, M:v-102, L:v-103, XL:v-104"
+        />
+      </label>
 
       <fieldset className="space-y-3 rounded-md border-2 border-[var(--ink)] bg-[var(--sand)]/40 p-4 shadow-[2px_2px_0_0_var(--ink)]">
         <legend className="px-1 text-xs font-extrabold tracking-wider uppercase">

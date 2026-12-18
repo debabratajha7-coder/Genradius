@@ -39,9 +39,12 @@ export async function POST(req: Request) {
     const method = body.paymentMethod === "cod" ? "cod" : "prepaid";
     const fees = computeCheckoutTotals(priced.subtotal, method, settings);
 
+    const useShiprocket =
+      Boolean(settings.shiprocketEnabled) && isShiprocketConfigured();
+
     let courier = "Standard";
     let etd = "";
-    if (isShiprocketConfigured()) {
+    if (useShiprocket) {
       try {
         const quote = await quoteShipping({
           deliveryPincode: pincode,
@@ -70,7 +73,7 @@ export async function POST(req: Request) {
       freeShippingThreshold: settings.freeShippingThreshold,
       remainingForFree,
       freeShipping: fees.shippingFee === 0,
-      fallback: !isShiprocketConfigured(),
+      fallback: !useShiprocket,
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Shipping quote failed";

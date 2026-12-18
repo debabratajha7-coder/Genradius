@@ -19,6 +19,7 @@ export type PricedItem = {
   size: string;
   qty: number;
   price: number;
+  qikinkSku?: string;
 };
 
 const STATES = new Set<string>(INDIAN_STATES);
@@ -73,6 +74,15 @@ export async function priceCart(
             : `Only ${stock} left for ${product.title} (${item.size})`,
       };
     }
+    const qikinkMap = product.qikinkSkuBySize as
+      | Map<string, string>
+      | Record<string, string>
+      | undefined;
+    const qikinkSku =
+      (qikinkMap instanceof Map
+        ? qikinkMap.get(item.size)
+        : qikinkMap?.[item.size]) || "";
+
     priced.push({
       productId: String(product._id),
       slug: product.slug,
@@ -80,6 +90,7 @@ export async function priceCart(
       size: item.size,
       qty,
       price: product.price,
+      qikinkSku: String(qikinkSku).trim(),
     });
   }
   const subtotal = priced.reduce((n, i) => n + i.price * i.qty, 0);
@@ -149,6 +160,7 @@ export async function listOrders(limit = 50) {
     awb: r.awb || "",
     trackingUrl: r.trackingUrl || "",
     shiprocketOrderId: r.shiprocketOrderId || "",
+    qikinkOrderId: r.qikinkOrderId || "",
     createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : "",
     items: r.items,
   }));

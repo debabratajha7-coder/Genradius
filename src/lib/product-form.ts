@@ -21,6 +21,7 @@ export type ProductFormValues = {
   categorySlug: string;
   extraCollectionTags: string;
   sizes: string;
+  qikinkSkus: string;
   featured: boolean;
   active: boolean;
   placements: PlacementId[];
@@ -49,6 +50,7 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   categorySlug: "",
   extraCollectionTags: "",
   sizes: "S,M,L,XL,XXL",
+  qikinkSkus: "",
   featured: false,
   active: true,
   placements: [],
@@ -78,6 +80,7 @@ export function productToFormValues(
     categorySlugs?: string[];
     collectionTags?: string[];
     sizes?: string[];
+    qikinkSkuBySize?: Map<string, string> | Record<string, string> | null;
     featured?: boolean;
     active?: boolean;
     rating?: number;
@@ -100,6 +103,15 @@ export function productToFormValues(
   );
   const extra = (p.collectionTags ?? []).filter((t) => !placementTagSet.has(t));
 
+  const skuEntries =
+    p.qikinkSkuBySize instanceof Map
+      ? Array.from(p.qikinkSkuBySize.entries())
+      : Object.entries(p.qikinkSkuBySize || {});
+  const qikinkSkus = skuEntries
+    .filter(([k, v]) => k && v)
+    .map(([k, v]) => `${k}:${v}`)
+    .join(", ");
+
   return {
     title: p.title,
     slug: p.slug,
@@ -112,6 +124,7 @@ export function productToFormValues(
     categorySlug: p.categorySlugs?.[0] ?? categories[0]?.slug ?? "",
     extraCollectionTags: extra.join(", "),
     sizes: (p.sizes ?? []).join(", "),
+    qikinkSkus,
     featured: Boolean(p.featured),
     active: p.active !== false,
     placements: placementIds,
@@ -139,6 +152,36 @@ export function productToFormValues(
       verified: r.verified !== false,
     })),
   };
+}
+
+export function normalizeQikinkSkuMap(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw) return out;
+  if (typeof raw === "string") {
+    for (const pair of raw.split(",")) {
+      const idx = pair.indexOf(":");
+      if (idx <= 0) continue;
+      const size = pair.slice(0, idx).trim();
+      const sku = pair
+        .slice(idx + 1)
+        .trim()
+        .replace(/[^a-zA-Z0-9._-]/g, "")
+        .slice(0, 64);
+      if (size && sku) out[size] = sku;
+    }
+    return out;
+  }
+  if (typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      const size = String(k || "").trim();
+      const sku = String(v || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9._-]/g, "")
+        .slice(0, 64);
+      if (size && sku) out[size] = sku;
+    }
+  }
+  return out;
 }
 
 /** Normalize list payloads from admin form / API body. */

@@ -8,6 +8,8 @@ export type CheckoutSettings = {
   codFee: number;
   codEnabled: boolean;
   emiEnabled: boolean;
+  /** Off by default: Qikink handles fulfillment; on: Shiprocket handles fulfillment */
+  shiprocketEnabled: boolean;
   pickupLocationName: string;
   /** True when Twilio/SMS is configured — COD OTP required */
   codOtpRequired: boolean;
@@ -19,6 +21,7 @@ const DEFAULTS: Omit<CheckoutSettings, "codOtpRequired"> = {
   codFee: 49,
   codEnabled: true,
   emiEnabled: false,
+  shiprocketEnabled: false,
   pickupLocationName: "Primary",
 };
 
@@ -49,6 +52,7 @@ export async function getCheckoutSettings(): Promise<CheckoutSettings> {
       codFee: Math.max(0, Number(doc.codFee) || 0),
       codEnabled: doc.codEnabled !== false,
       emiEnabled: Boolean(doc.emiEnabled),
+      shiprocketEnabled: Boolean(doc.shiprocketEnabled),
       pickupLocationName:
         String(doc.pickupLocationName || "").trim() || "Primary",
     });
@@ -75,6 +79,8 @@ export async function updateCheckoutSettings(
   if (patch.codFee != null) update.codFee = Math.max(0, Number(patch.codFee));
   if (patch.codEnabled != null) update.codEnabled = Boolean(patch.codEnabled);
   if (patch.emiEnabled != null) update.emiEnabled = Boolean(patch.emiEnabled);
+  if (patch.shiprocketEnabled != null)
+    update.shiprocketEnabled = Boolean(patch.shiprocketEnabled);
   if (patch.pickupLocationName != null)
     update.pickupLocationName =
       String(patch.pickupLocationName).trim() || "Primary";
@@ -90,6 +96,7 @@ export async function updateCheckoutSettings(
     codFee: Math.max(0, Number(doc.codFee) || 0),
     codEnabled: doc.codEnabled !== false,
     emiEnabled: Boolean(doc.emiEnabled),
+    shiprocketEnabled: Boolean(doc.shiprocketEnabled),
     pickupLocationName:
       String(doc.pickupLocationName || "").trim() || "Primary",
   });

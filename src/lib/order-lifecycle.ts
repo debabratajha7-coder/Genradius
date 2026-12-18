@@ -3,11 +3,16 @@ import { connectDB } from "@/lib/db";
 import { weightKg } from "@/lib/orders";
 import { sendTransactionalEmail } from "@/lib/order-email";
 import {
+  createQikinkOrder,
+  isQikinkConfigured,
+} from "@/lib/qikink";
+import {
   createShiprocketOrder,
   isShiprocketConfigured,
 } from "@/lib/shiprocket";
 import { getCheckoutSettings } from "@/lib/site-settings";
 import Order from "@/models/Order";
+import Product from "@/models/Product";
 
 function pushTimeline(
   order: {
@@ -27,7 +32,7 @@ export async function findOrderByNumber(orderNumber: string) {
   });
 }
 
-/** Idempotent: mark prepaid order paid and push Shiprocket. */
+/** Idempotent: mark prepaid order paid and route fulfillment (Qikink default, Shiprocket if enabled). */
 export async function markOrderPaid(
   orderNumber: string,
   transactionId = "",
@@ -36,9 +41,15 @@ export async function markOrderPaid(
   const order = await findOrderByNumber(orderNumber);
   if (!order) return { ok: false };
 
+  const settings = await getCheckoutSettings();
+  const useShiprocket = Boolean(settings.shiprocketEnabled);
+
   if (order.paymentStatus === "paid" && order.status !== "pending_payment") {
-    if (!order.shiprocketOrderId) {
-      await pushOrderToShiprocket(order.orderNumber || order.merchantOrderId);
+    const id = order.orderNumber || order.merchantOrderId;
+    if (useShiprocket) {
+      if (!order.shiprocketOrderId) await pushOrderToShiprocket(id);
+    } else if (!order.qikinkOrderId) {
+      await pushOrderToQikink(id);
     }
     return { ok: true, already: true };
   }
@@ -51,7 +62,12 @@ export async function markOrderPaid(
   pushTimeline(order, "paid", transactionId ? `txn ${transactionId}` : "");
   await order.save();
 
-  await pushOrderToShiprocket(order.orderNumber || order.merchantOrderId);
+  const orderId = order.orderNumber || order.merchantOrderId;
+  if (useShiprocket) {
+    await pushOrderToShiprocket(orderId);
+  } else {
+    await pushOrderToQikink(orderId);
+  }
   await sendTransactionalEmail({
     to: order.email,
     subject: `Order ${order.orderNumber || order.merchantOrderId} confirmed — Genradius`,
@@ -60,7 +76,7 @@ export async function markOrderPaid(
   return { ok: true };
 }
 
-/** COD: confirm immediately and push Shiprocket. */
+/** COD: confirm immediately and route fulfillment (Qikink default, Shiprocket if enabled). */
 export async function confirmCodOrder(
   orderNumber: string,
 ): Promise<{ ok: boolean; already?: boolean }> {
@@ -69,9 +85,15 @@ export async function confirmCodOrder(
   if (!order) return { ok: false };
   if (order.paymentMethod !== "cod") return { ok: false };
 
+  const settings = await getCheckoutSettings();
+  const useShiprocket = Boolean(settings.shiprocketEnabled);
+
   if (order.status === "confirmed" || order.status === "processing") {
-    if (!order.shiprocketOrderId) {
-      await pushOrderToShiprocket(order.orderNumber || order.merchantOrderId);
+    const id = order.orderNumber || order.merchantOrderId;
+    if (useShiprocket) {
+      if (!order.shiprocketOrderId) await pushOrderToShiprocket(id);
+    } else if (!order.qikinkOrderId) {
+      await pushOrderToQikink(id);
     }
     return { ok: true, already: true };
   }
@@ -81,7 +103,12 @@ export async function confirmCodOrder(
   pushTimeline(order, "confirmed", "COD — pay on delivery");
   await order.save();
 
-  await pushOrderToShiprocket(order.orderNumber || order.merchantOrderId);
+  const orderId = order.orderNumber || order.merchantOrderId;
+  if (useShiprocket) {
+    await pushOrderToShiprocket(orderId);
+  } else {
+    await pushOrderToQikink(orderId);
+  }
   await sendTransactionalEmail({
     to: order.email,
     subject: `Order ${order.orderNumber || order.merchantOrderId} confirmed (COD) — Genradius`,
@@ -100,6 +127,78 @@ export async function markCodCollected(orderNumber: string) {
   await order.save();
 }
 
+export async function pushOrderToQikink(
+  orderNumber: string,
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  await connectDB();
+  const order = await findOrderByNumber(orderNumber);
+  if (!order) return { ok: false, error: "Order not found" };
+
+  if (order.qikinkOrderId) {
+    return { ok: true };
+  }
+
+  if (!isQikinkConfigured()) {
+    pushTimeline(order, "qikink_skipped", "Qikink credentials missing");
+    await order.save();
+    return { ok: true, skipped: true };
+  }
+
+  // Resolve Qikink SKUs: prefer snapshotted SKU, then product's qikinkSkuBySize,
+  // then fallback to "<slug>-<size>" if admin named Qikink SKUs after store slugs.
+  const slugs = [...new Set(order.items.map((i) => i.slug))];
+  const products = await Product.find({ slug: { $in: slugs } })
+    .select({ slug: 1, qikinkSkuBySize: 1 })
+    .lean();
+  const productBySlug = new Map(products.map((p) => [p.slug, p]));
+
+  const lineItems = order.items.map((item) => {
+    const prod = productBySlug.get(item.slug);
+    const map = prod?.qikinkSkuBySize as
+      | Map<string, string>
+      | Record<string, string>
+      | undefined;
+    const mappedSku =
+      map instanceof Map ? map.get(item.size) : map?.[item.size];
+    const sku =
+      (item.qikinkSku || "").trim() ||
+      String(mappedSku || "").trim() ||
+      `${item.slug}-${item.size}`;
+    return {
+      sku,
+      qty: item.qty,
+      price: item.price,
+    };
+  });
+
+  try {
+    const created = await createQikinkOrder({
+      orderNumber: order.orderNumber || order.merchantOrderId,
+      name: order.shippingAddress?.fullName || order.name,
+      phone: order.shippingAddress?.phone || order.phone,
+      email: order.shippingAddress?.email || order.email,
+      address1: order.shippingAddress?.line1 || order.address,
+      address2: order.shippingAddress?.line2 || "",
+      city: order.shippingAddress?.city || order.city,
+      state: order.shippingAddress?.state || order.state,
+      pincode: order.shippingAddress?.pincode || order.pincode,
+      items: lineItems,
+      totalOrderValue: order.total,
+      paymentMethod: order.paymentMethod === "cod" ? "COD" : "Prepaid",
+    });
+    order.qikinkOrderId = created.orderId;
+    order.status = "processing";
+    pushTimeline(order, "qikink_created", created.orderId);
+    await order.save();
+    return { ok: true };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Qikink error";
+    pushTimeline(order, "qikink_error", message);
+    await order.save();
+    return { ok: false, error: message };
+  }
+}
+
 export async function pushOrderToShiprocket(
   orderNumber: string,
 ): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
@@ -111,13 +210,23 @@ export async function pushOrderToShiprocket(
     return { ok: true };
   }
 
+  const settings = await getCheckoutSettings();
+  if (!settings.shiprocketEnabled) {
+    pushTimeline(
+      order,
+      "shiprocket_skipped",
+      "Shiprocket disabled in admin settings (Qikink active)",
+    );
+    await order.save();
+    return { ok: true, skipped: true };
+  }
+
   if (!isShiprocketConfigured()) {
     pushTimeline(order, "shiprocket_skipped", "Shiprocket credentials missing");
     await order.save();
     return { ok: true, skipped: true };
   }
 
-  const settings = await getCheckoutSettings();
   const pickup =
     process.env.SHIPROCKET_PICKUP_LOCATION?.trim() ||
     settings.pickupLocationName ||

@@ -18,6 +18,7 @@ type OrderRow = {
   courier: string;
   awb: string;
   shiprocketOrderId: string;
+  qikinkOrderId: string;
 };
 
 export function OrdersManager() {
@@ -34,16 +35,21 @@ export function OrdersManager() {
     void load();
   }, []);
 
-  async function retry(orderNumber: string) {
+  async function retry(orderNumber: string, provider: "qikink" | "shiprocket") {
     setMsg("");
     const res = await fetch("/api/admin/orders", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderNumber, retryShiprocket: true }),
+      body: JSON.stringify(
+        provider === "qikink"
+          ? { orderNumber, retryQikink: true }
+          : { orderNumber, retryShiprocket: true },
+      ),
     });
     const data = await res.json();
-    if (!res.ok) setMsg(data.error || "Retry failed");
-    else setMsg(`Shiprocket: ${data.skipped ? "skipped" : "ok"}`);
+    const label = provider === "qikink" ? "Qikink" : "Shiprocket";
+    if (!res.ok) setMsg(data.error || `${label} retry failed`);
+    else setMsg(`${label}: ${data.skipped ? "skipped" : "ok"}`);
     await load();
   }
 
@@ -84,17 +90,34 @@ export function OrdersManager() {
                   {o.status}
                 </td>
                 <td className="px-3 py-2 text-xs">
-                  {o.shiprocketOrderId ? `SR ${o.shiprocketOrderId}` : "—"}
+                  {o.qikinkOrderId ? `QK ${o.qikinkOrderId}` : ""}
+                  {o.qikinkOrderId && o.shiprocketOrderId ? " · " : ""}
+                  {o.shiprocketOrderId ? `SR ${o.shiprocketOrderId}` : ""}
+                  {!o.qikinkOrderId && !o.shiprocketOrderId ? "—" : ""}
                   {o.awb ? ` · AWB ${o.awb}` : ""}
-                  <button
-                    type="button"
-                    className="mt-1 block text-[10px] font-extrabold uppercase underline"
-                    onClick={() =>
-                      void retry(o.orderNumber || o.merchantOrderId)
-                    }
-                  >
-                    Retry Shiprocket
-                  </button>
+                  <div className="mt-1 flex gap-3">
+                    <button
+                      type="button"
+                      className="text-[10px] font-extrabold uppercase underline"
+                      onClick={() =>
+                        void retry(o.orderNumber || o.merchantOrderId, "qikink")
+                      }
+                    >
+                      Retry Qikink
+                    </button>
+                    <button
+                      type="button"
+                      className="text-[10px] font-extrabold uppercase underline"
+                      onClick={() =>
+                        void retry(
+                          o.orderNumber || o.merchantOrderId,
+                          "shiprocket",
+                        )
+                      }
+                    >
+                      Retry Shiprocket
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

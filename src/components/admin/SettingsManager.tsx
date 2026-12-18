@@ -8,6 +8,7 @@ type Settings = {
   codFee: number;
   codEnabled: boolean;
   emiEnabled: boolean;
+  shiprocketEnabled: boolean;
   pickupLocationName: string;
   codOtpRequired: boolean;
 };
@@ -101,6 +102,23 @@ export function SettingsManager() {
           onChange={(e) => setForm({ ...form, emiEnabled: e.target.checked })}
         />
         Show approximate EMI on PDP (display only)
+      </label>
+      <label className="flex items-start gap-2 rounded-md border-2 border-[var(--ink)] bg-[var(--paper)] p-3 text-sm font-bold">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={Boolean(form.shiprocketEnabled)}
+          onChange={(e) =>
+            setForm({ ...form, shiprocketEnabled: e.target.checked })
+          }
+        />
+        <span>
+          Enable Shiprocket fulfillment
+          <span className="mt-0.5 block text-[11px] font-normal text-[var(--moss)]">
+            Off by default: orders and customer addresses go to Qikink only.
+            Turn on to route fulfillment through Shiprocket instead.
+          </span>
+        </span>
       </label>
       <label className="block space-y-1 text-xs font-extrabold uppercase">
         Shiprocket pickup location name

@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
 import {
   normalizeHighlights,
+  normalizeQikinkSkuMap,
   normalizeReviews,
   normalizeSpecs,
 } from "@/lib/product-form";
@@ -76,6 +77,9 @@ export async function PUT(req: Request, ctx: Ctx) {
     if (body.active != null) update.active = Boolean(body.active);
     if (body.rating != null) update.rating = Number(body.rating);
     if (body.stockBySize != null) update.stockBySize = body.stockBySize;
+    if (body.qikinkSkuBySize !== undefined) {
+      update.qikinkSkuBySize = normalizeQikinkSkuMap(body.qikinkSkuBySize);
+    }
     if (body.bestPrice !== undefined) {
       update.bestPrice =
         body.bestPrice === "" || body.bestPrice == null

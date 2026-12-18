@@ -9,6 +9,7 @@ const OrderItemSchema = new Schema(
     qty: { type: Number, required: true },
     price: { type: Number, required: true },
     weightKg: { type: Number, default: 0.4 },
+    qikinkSku: { type: String, default: "" },
   },
   { _id: false },
 );
@@ -94,6 +95,7 @@ const OrderSchema = new Schema(
     phonepeTransactionId: { type: String, default: "" },
     shiprocketOrderId: { type: String, default: "" },
     shiprocketShipmentId: { type: String, default: "" },
+    qikinkOrderId: { type: String, default: "" },
     awb: { type: String, default: "" },
     courier: { type: String, default: "" },
     trackingUrl: { type: String, default: "" },

@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { listOrders } from "@/lib/orders";
 import {
   findOrderByNumber,
+  pushOrderToQikink,
   pushOrderToShiprocket,
 } from "@/lib/order-lifecycle";
 import { connectDB } from "@/lib/db";
@@ -27,6 +28,17 @@ export async function PUT(req: Request) {
     const orderNumber = String(body.orderNumber || body.merchantOrderId || "");
     if (!orderNumber) {
       return NextResponse.json({ error: "orderNumber required" }, { status: 400 });
+    }
+
+    if (body.retryQikink) {
+      const result = await pushOrderToQikink(orderNumber);
+      if (!result.ok && !result.skipped) {
+        return NextResponse.json(
+          { error: result.error || "Qikink retry failed" },
+          { status: 502 },
+        );
+      }
+      return NextResponse.json({ ...result, ok: true });
     }
 
     if (body.retryShiprocket) {

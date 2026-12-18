@@ -41,6 +41,8 @@ const ProductSchema = new Schema(
     categorySlugs: { type: [String], default: [], index: true },
     sizes: { type: [String], default: ["S", "M", "L", "XL", "XXL"] },
     stockBySize: { type: Map, of: Number, default: {} },
+    /** Optional Qikink Store SKU per size (e.g. { M: "v-12345" }) */
+    qikinkSkuBySize: { type: Map, of: String, default: {} },
     featured: { type: Boolean, default: false, index: true },
     collectionTags: { type: [String], default: [], index: true },
     active: { type: Boolean, default: true, index: true },

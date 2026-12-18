@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/admin-auth";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
 import {
   normalizeHighlights,
+  normalizeQikinkSkuMap,
   normalizeReviews,
   normalizeSpecs,
 } from "@/lib/product-form";
@@ -90,6 +91,7 @@ export async function POST(req: Request) {
       categorySlugs: splitList(body.categorySlugs),
       sizes: splitList(body.sizes, "S,M,L,XL,XXL"),
       stockBySize: body.stockBySize || {},
+      qikinkSkuBySize: normalizeQikinkSkuMap(body.qikinkSkuBySize),
       featured: Boolean(body.featured),
       collectionTags: splitList(body.collectionTags),
       active: body.active !== false,

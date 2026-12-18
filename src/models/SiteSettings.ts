@@ -8,6 +8,8 @@ const SiteSettingsSchema = new Schema(
     codFee: { type: Number, default: 49 },
     codEnabled: { type: Boolean, default: true },
     emiEnabled: { type: Boolean, default: false },
+    /** Off by default: orders & addresses go to Qikink; enable to use Shiprocket */
+    shiprocketEnabled: { type: Boolean, default: false },
     pickupLocationName: { type: String, default: "Primary" },
   },
   { timestamps: true },
