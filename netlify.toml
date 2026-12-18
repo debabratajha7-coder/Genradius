@@ -1,5 +1,6 @@
 [build]
-  command = "npm run build"
+  # Webpack avoids intermittent Turbopack Google-font resolve failures on Netlify.
+  command = "npx next build --webpack"
 
 # Netlify secrets scanning vs Next 16 / Turbopack:
 # Build/cache output can embed server env strings that are never shipped as
