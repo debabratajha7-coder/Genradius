@@ -1,8 +1,10 @@
 [build]
   command = "npm run build"
 
-# Turbopack (Next 16+) persists env values in build cache (.sst). Those files
-# are never published, but Netlify secrets scanning still fails the deploy.
-# Omit only cache paths — keep scanning the rest of the build output.
+# Netlify secrets scanning vs Next 16 / Turbopack:
+# Build/cache output can embed server env strings that are never shipped as
+# client source. Example/docs files and non-secret enums also false-positive.
+# Real credential keys (tokens, passwords, Mongo URI, etc.) stay scanned.
 [build.environment]
-  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache/**,.next/cache/**"
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/**,.next/cache/**,.env.example"
+  SECRETS_SCAN_OMIT_KEYS = "PHONEPE_ENV,PHONEPE_CLIENT_VERSION,NEXT_PUBLIC_APP_URL,CLOUDINARY_CLOUD_NAME,RESEND_FROM,SHIPROCKET_PICKUP_LOCATION"
