@@ -1,10 +1,12 @@
 const API = "https://apiv2.shiprocket.in/v1/external";
 
+/** Computed access so bundlers don't inline secret values at build time. */
+function env(key: string): string | undefined {
+  return process.env[key];
+}
+
 export function isShiprocketConfigured(): boolean {
-  return Boolean(
-    process.env.SHIPROCKET_EMAIL?.trim() &&
-      process.env.SHIPROCKET_PASSWORD?.trim(),
-  );
+  return Boolean(env("SHIPROCKET_EMAIL")?.trim() && env("SHIPROCKET_PASSWORD")?.trim());
 }
 
 let cached: { token: string; expires: number } | null = null;
@@ -15,8 +17,8 @@ async function token(): Promise<string> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      email: process.env.SHIPROCKET_EMAIL,
-      password: process.env.SHIPROCKET_PASSWORD,
+      email: env("SHIPROCKET_EMAIL"),
+      password: env("SHIPROCKET_PASSWORD"),
     }),
   });
   const data = (await res.json()) as { token?: string; message?: string };
@@ -38,7 +40,7 @@ export async function quoteShipping(opts: {
   deliveryPincode: string;
   weightKg: number;
 }): Promise<ShippingQuote> {
-  const pickup = process.env.SHIPROCKET_PICKUP_PINCODE || "";
+  const pickup = env("SHIPROCKET_PICKUP_PINCODE") || "";
   const tok = await token();
   const url = new URL(`${API}/courier/serviceability/`);
   url.searchParams.set("pickup_postcode", pickup);
@@ -100,9 +102,7 @@ export async function createShiprocketOrder(opts: {
   const tok = await token();
   const [first, ...rest] = opts.name.trim().split(/\s+/);
   const pickup =
-    opts.pickupLocation ||
-    process.env.SHIPROCKET_PICKUP_LOCATION ||
-    "Primary";
+    opts.pickupLocation || env("SHIPROCKET_PICKUP_LOCATION") || "Primary";
   const res = await fetch(`${API}/orders/create/adhoc`, {
     method: "POST",
     headers: {

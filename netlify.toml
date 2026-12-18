@@ -1,10 +1,12 @@
 [build]
   command = "npm run build"
 
-# Netlify secrets scanning vs Next 16 / Turbopack:
-# Build/cache output can embed server env strings that are never shipped as
-# client source. Example/docs files and non-secret enums also false-positive.
+# Netlify secrets scanning vs Next 16 / Netlify Next runtime:
+# Server handler chunks, deploy blobs, and build cache can embed env strings
+# that are never shipped as client source. Example/docs files also false-positive.
 # Real credential keys (tokens, passwords, Mongo URI, etc.) stay scanned.
+# Shiprocket env vars are intentionally unset on Netlify for now (fulfillment
+# skips when not configured) so their values cannot trip the scanner.
 [build.environment]
-  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/**,.next/cache/**,.env.example"
-  SECRETS_SCAN_OMIT_KEYS = "PHONEPE_ENV,PHONEPE_CLIENT_VERSION,NEXT_PUBLIC_APP_URL,CLOUDINARY_CLOUD_NAME,RESEND_FROM,SHIPROCKET_PICKUP_LOCATION"
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/**,.netlify/functions-internal/**,.netlify/deploy/**,.next/cache/**,.env.example"
+  SECRETS_SCAN_OMIT_KEYS = "PHONEPE_ENV,PHONEPE_CLIENT_VERSION,NEXT_PUBLIC_APP_URL,CLOUDINARY_CLOUD_NAME,RESEND_FROM"
