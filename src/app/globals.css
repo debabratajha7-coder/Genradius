@@ -37,6 +37,12 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --app-tabbar-h: 3.75rem;
   --radius-card: 22px;
+
+  /* Loaded via Google Fonts stylesheet in layout (not next/font) */
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-body: "Outfit", system-ui, sans-serif;
+  --font-logo: "Unbounded", system-ui, sans-serif;
+  --font-heavy: "Anton", Impact, system-ui, sans-serif;
 }
 
 @theme inline {

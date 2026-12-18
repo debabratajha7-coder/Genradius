@@ -1,32 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Outfit, Syne, Unbounded } from "next/font/google";
 import { OrganizationJsonLd } from "@/components/seo/JsonLd";
 import { getSiteUrl, SITE } from "@/lib/site";
 import "./globals.css";
-
-const display = Syne({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-display",
-});
-
-const body = Outfit({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-body",
-});
-
-const logo = Unbounded({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-logo",
-});
-
-const heavy = Anton({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-heavy",
-});
 
 const siteUrl = getSiteUrl();
 
@@ -98,10 +73,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${body.variable} ${logo.variable} ${heavy.variable} h-full`}
-    >
+    <html lang="en" className="h-full">
+      <head>
+        {/* Load at runtime — avoids Netlify build-time next/font Google fetch failures */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600;700;800&family=Syne:wght@600;700;800&family=Unbounded:wght@600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="flex min-h-full flex-col antialiased">
         <OrganizationJsonLd />
         {children}
