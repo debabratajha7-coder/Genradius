@@ -29,5 +29,14 @@ export function isComingSoonCategory(slug?: string, name?: string): boolean {
   );
 }
 
+/** Products that are live and in-stock even while older catalog items are marked sold out. */
+const IN_STOCK_PRODUCT_SLUGS = new Set(["doomsday-tee"]);
+
 /** Marks all currently listed products as sold out on storefront cards & PDPs. */
 export const ALL_PRODUCTS_SOLD_OUT = true;
+
+export function isProductForcedSoldOut(slug?: string): boolean {
+  if (!ALL_PRODUCTS_SOLD_OUT) return false;
+  const s = (slug || "").trim().toLowerCase();
+  return !IN_STOCK_PRODUCT_SLUGS.has(s);
+}

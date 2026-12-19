@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import type { ProductLean } from "@/types/catalog";
-import { ALL_PRODUCTS_SOLD_OUT } from "@/lib/catalog-status";
+import { isProductForcedSoldOut } from "@/lib/catalog-status";
 import { discountPercent, formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 
@@ -30,7 +30,7 @@ export function ProductCard({
     (n): n is number => typeof n === "number",
   );
   const soldOut =
-    ALL_PRODUCTS_SOLD_OUT ||
+    isProductForcedSoldOut(product.slug) ||
     (stockValues.length > 0 && stockValues.every((n) => n <= 0));
   const lowStock =
     !soldOut && stockValues.some((n) => n > 0 && n <= 3);

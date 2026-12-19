@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ProductLean } from "@/types/catalog";
-import { ALL_PRODUCTS_SOLD_OUT } from "@/lib/catalog-status";
+import { isProductForcedSoldOut } from "@/lib/catalog-status";
 import { discountPercent, formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 import { trackRecentlyViewed } from "@/components/home/RecentlyViewed";
@@ -26,7 +26,7 @@ function resolveBestPrice(product: ProductLean): number {
 }
 
 function stockFor(product: ProductLean, size: string): number | null {
-  if (ALL_PRODUCTS_SOLD_OUT) return 0;
+  if (isProductForcedSoldOut(product.slug)) return 0;
   const map = product.stockBySize || {};
   const n = map[size];
   return typeof n === "number" ? n : null;
@@ -115,7 +115,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                     src={product.images[active] ?? product.images[0]}
                     alt={product.title}
                     fill
-                    className="object-cover"
+                    className="object-contain p-3 sm:p-5"
                     sizes="(max-width:1024px) 100vw, 55vw"
                     priority
                   />
@@ -154,7 +154,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                     type="button"
                     onClick={() => setActive(i)}
                     aria-label={`Show image ${i + 1}`}
-                    className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-2xl transition-[opacity,transform] duration-300 sm:h-24 sm:w-20 ${
+                    className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-2xl bg-[var(--surface)] transition-[opacity,transform] duration-300 sm:h-24 sm:w-20 ${
                       i === active
                         ? "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--background)]"
                         : "opacity-60 hover:opacity-100"
@@ -164,7 +164,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                       src={src}
                       alt=""
                       fill
-                      className="object-cover"
+                      className="object-contain p-1.5"
                       sizes="80px"
                     />
                   </button>

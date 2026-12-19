@@ -16,7 +16,7 @@ export const DEFAULT_HERO_SLIDES: Omit<HeroSlideLean, "_id">[] = [
     eyebrow: "LIMITED GRAPHIC DROP",
     title: "ENTER THE",
     highlight: "DOOM",
-    href: "/shop/oversized-tees",
+    href: "/product/doomsday-tee",
     ctaLabel: "Shop the drop",
     active: true,
     order: 0,
