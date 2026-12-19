@@ -1,5 +1,4 @@
 import { HeroCarousel } from "@/components/home/HeroCarousel";
-import { UspMarquee } from "@/components/home/UspMarquee";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { WatchAndBuy } from "@/components/home/WatchAndBuy";
 import { TopCategories } from "@/components/home/TopCategories";
@@ -44,10 +43,6 @@ export default async function HomePage() {
   return (
     <>
       <HeroCarousel slides={heroSlides} />
-      <UspMarquee
-        freeShippingThreshold={freeShippingThreshold}
-        codEnabled={codEnabled}
-      />
 
       <Reveal>
         <TopCategories categories={categories} />
