@@ -236,9 +236,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                 <p className="text-[10px] font-bold tracking-[0.2em] text-[var(--muted)] uppercase">
                   Size <span className="ml-1 text-[var(--ink)]">— {size}</span>
                 </p>
-                {product.sizeGuideImage ? (
-                  <SizeGuideModal imageUrl={product.sizeGuideImage} />
-                ) : null}
+                <SizeGuideModal imageUrl={product.sizeGuideImage} />
               </div>
               <div
                 className="flex flex-wrap gap-2"

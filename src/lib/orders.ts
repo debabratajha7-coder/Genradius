@@ -147,8 +147,24 @@ export async function listOrders(limit = 50) {
     name: r.name,
     phone: r.phone,
     email: r.email,
+    address: r.address || "",
     city: r.city,
+    state: r.state || "",
     pincode: r.pincode,
+    shippingAddress: r.shippingAddress
+      ? {
+          fullName: r.shippingAddress.fullName || r.name,
+          phone: r.shippingAddress.phone || r.phone,
+          email: r.shippingAddress.email || r.email,
+          line1: r.shippingAddress.line1 || r.address || "",
+          line2: r.shippingAddress.line2 || "",
+          city: r.shippingAddress.city || r.city,
+          state: r.shippingAddress.state || r.state || "",
+          pincode: r.shippingAddress.pincode || r.pincode,
+          country: r.shippingAddress.country || "India",
+        }
+      : null,
+    subtotal: r.subtotal ?? r.total,
     total: r.total,
     shipping: r.shippingFee ?? r.shipping,
     shippingFee: r.shippingFee ?? r.shipping,
@@ -163,5 +179,10 @@ export async function listOrders(limit = 50) {
     qikinkOrderId: r.qikinkOrderId || "",
     createdAt: r.createdAt ? new Date(r.createdAt).toISOString() : "",
     items: r.items,
+    timeline: (r.timeline || []).map((t) => ({
+      status: t.status,
+      at: t.at ? new Date(t.at).toISOString() : "",
+      note: t.note || "",
+    })),
   }));
 }
