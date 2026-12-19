@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ProductLean } from "@/types/catalog";
+import { ALL_PRODUCTS_SOLD_OUT } from "@/lib/catalog-status";
 import { discountPercent, formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 import { trackRecentlyViewed } from "@/components/home/RecentlyViewed";
@@ -25,6 +26,7 @@ function resolveBestPrice(product: ProductLean): number {
 }
 
 function stockFor(product: ProductLean, size: string): number | null {
+  if (ALL_PRODUCTS_SOLD_OUT) return 0;
   const map = product.stockBySize || {};
   const n = map[size];
   return typeof n === "number" ? n : null;
@@ -288,11 +290,11 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
               </div>
             </div>
 
-            {/* CTAs (desktop) */}
-            <div className="mt-7 hidden gap-3 lg:flex">
+            {/* CTAs (mobile + desktop) */}
+            <div className="mt-6 flex gap-2.5 sm:mt-7 sm:gap-3">
               <button
                 type="button"
-                className={`btn-accent h-14 flex-1 text-sm ${
+                className={`btn-accent h-12 flex-1 text-xs sm:h-14 sm:text-sm ${
                   soldOut ? "pointer-events-none opacity-50" : ""
                 }`}
                 onClick={add}
@@ -302,7 +304,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
               </button>
               <button
                 type="button"
-                className={`btn-ink h-14 flex-1 text-sm ${
+                className={`btn-ink h-12 flex-1 text-xs sm:h-14 sm:text-sm ${
                   soldOut ? "pointer-events-none opacity-50" : ""
                 }`}
                 onClick={buyNow}
@@ -347,16 +349,28 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
               {formatINR(product.price)}
             </p>
           </div>
-          <button
-            type="button"
-            className={`btn-accent h-11 shrink-0 px-5 text-xs ${
-              soldOut ? "pointer-events-none opacity-50" : ""
-            }`}
-            onClick={add}
-            disabled={soldOut}
-          >
-            {added ? "Added ✓" : soldOut ? "Sold out" : `Add · ${size}`}
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              className={`btn-accent h-10 shrink-0 px-3.5 text-[11px] ${
+                soldOut ? "pointer-events-none opacity-50" : ""
+              }`}
+              onClick={add}
+              disabled={soldOut}
+            >
+              {added ? "Added ✓" : soldOut ? "Sold out" : `Add · ${size}`}
+            </button>
+            <button
+              type="button"
+              className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 px-3.5 text-[11px] font-extrabold tracking-[0.12em] text-white uppercase transition hover:bg-white/20 ${
+                soldOut ? "pointer-events-none opacity-50" : ""
+              }`}
+              onClick={buyNow}
+              disabled={soldOut}
+            >
+              Buy now
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import type { ProductLean } from "@/types/catalog";
+import { ALL_PRODUCTS_SOLD_OUT } from "@/lib/catalog-status";
 import { discountPercent, formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 
@@ -25,11 +26,17 @@ export function ProductCard({
   const img =
     hover && product.images[1] ? product.images[1] : product.images[0];
   const defaultSize = product.sizes[1] ?? product.sizes[0] ?? "M";
-  const lowStock = Object.values(product.stockBySize || {}).some(
-    (n) => typeof n === "number" && n > 0 && n <= 3,
+  const stockValues = Object.values(product.stockBySize || {}).filter(
+    (n): n is number => typeof n === "number",
   );
+  const soldOut =
+    ALL_PRODUCTS_SOLD_OUT ||
+    (stockValues.length > 0 && stockValues.every((n) => n <= 0));
+  const lowStock =
+    !soldOut && stockValues.some((n) => n > 0 && n <= 3);
 
   function quickAdd() {
+    if (soldOut) return;
     addItem({
       productId: product._id,
       slug: product.slug,
@@ -69,7 +76,12 @@ export function ProductCard({
 
         {/* Badges */}
         <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-col items-start gap-1 sm:top-3 sm:left-3">
-          {off > 0 ? (
+          {soldOut ? (
+            <span className="rounded-full bg-[var(--ink)] px-2.5 py-1 text-[9px] font-extrabold tracking-[0.14em] text-white uppercase sm:text-[10px]">
+              Sold Out
+            </span>
+          ) : null}
+          {!soldOut && off > 0 ? (
             <span className="rounded-full bg-[var(--pop)] px-2 py-1 text-[9px] font-extrabold tracking-[0.12em] text-[var(--pop-ink)] uppercase sm:text-[10px]">
               -{off}%
             </span>
@@ -102,15 +114,26 @@ export function ProductCard({
           <button
             type="button"
             onClick={quickAdd}
+            disabled={soldOut}
             className={`flex w-full items-center justify-between rounded-full px-3.5 py-2.5 text-[10px] font-extrabold tracking-[0.16em] uppercase backdrop-blur-md transition sm:px-4 sm:py-3 sm:text-[11px] ${
-              added
-                ? "bg-[var(--pop)] text-[var(--pop-ink)]"
-                : "bg-white/92 text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--pop)]"
+              soldOut
+                ? "cursor-not-allowed bg-[var(--ink)]/85 text-white/80"
+                : added
+                  ? "bg-[var(--pop)] text-[var(--pop-ink)]"
+                  : "bg-white/92 text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--pop)]"
             }`}
-            aria-label={`Quick add ${product.title} size ${defaultSize}`}
+            aria-label={
+              soldOut
+                ? `${product.title} is sold out`
+                : `Quick add ${product.title} size ${defaultSize}`
+            }
           >
-            <span>{added ? "Added to bag" : "Quick add"}</span>
-            <span className="opacity-60">{added ? "✓" : defaultSize}</span>
+            <span>
+              {soldOut ? "Sold out" : added ? "Added to bag" : "Quick add"}
+            </span>
+            <span className="opacity-60">
+              {soldOut ? "—" : added ? "✓" : defaultSize}
+            </span>
           </button>
         </div>
       </div>

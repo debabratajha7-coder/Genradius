@@ -12,13 +12,12 @@ export type HeroSlideLean = {
 
 export const DEFAULT_HERO_SLIDES: Omit<HeroSlideLean, "_id">[] = [
   {
-    image:
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1800&q=80",
-    eyebrow: "ATELIER",
-    title: "OWN YOUR",
-    highlight: "RADIUS",
-    href: "/shop?collection=premium",
-    ctaLabel: "Shop now",
+    image: "/images/hero-doom.jpg",
+    eyebrow: "LIMITED GRAPHIC DROP",
+    title: "ENTER THE",
+    highlight: "DOOM",
+    href: "/shop/oversized-tees",
+    ctaLabel: "Shop the drop",
     active: true,
     order: 0,
   },

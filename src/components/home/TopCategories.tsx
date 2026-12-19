@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CategoryLean } from "@/types/catalog";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { isComingSoonCategory } from "@/lib/catalog-status";
 
 function CategoryTile({
   cat,
@@ -10,6 +11,7 @@ function CategoryTile({
   cat: CategoryLean;
   index: number;
 }) {
+  const comingSoon = isComingSoonCategory(cat.slug, cat.name);
   return (
     <Link
       href={`/shop/${cat.slug}`}
@@ -27,6 +29,11 @@ function CategoryTile({
         <span className="absolute top-2.5 left-3 font-[family-name:var(--font-display)] text-[10px] font-extrabold tracking-[0.2em] text-[var(--olive)]">
           {String(index + 1).padStart(2, "0")}
         </span>
+        {comingSoon ? (
+          <span className="absolute top-2.5 right-2.5 rounded-full bg-[var(--ink)] px-2.5 py-1 text-[9px] font-extrabold tracking-[0.14em] text-[var(--pop)] uppercase shadow-sm sm:text-[10px]">
+            Coming Soon
+          </span>
+        ) : null}
         <span className="icon-chip absolute right-2.5 bottom-2.5 h-8 w-8 text-sm opacity-0 transition duration-500 group-hover:opacity-100">
           →
         </span>
@@ -36,7 +43,7 @@ function CategoryTile({
           {cat.name}
         </p>
         <span className="hidden shrink-0 text-[10px] font-bold tracking-[0.14em] text-[var(--muted)] uppercase xl:inline">
-          Shop
+          {comingSoon ? "Soon" : "Shop"}
         </span>
       </div>
     </Link>
