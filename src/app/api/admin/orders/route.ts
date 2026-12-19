@@ -6,6 +6,7 @@ import {
   pushOrderToQikink,
   pushOrderToShiprocket,
 } from "@/lib/order-lifecycle";
+import { runQikinkSandboxTest } from "@/lib/qikink";
 import { connectDB } from "@/lib/db";
 
 export async function GET() {
@@ -25,6 +26,14 @@ export async function PUT(req: Request) {
   if (denied) return denied;
   try {
     const body = await req.json();
+
+    if (body.testQikinkSandbox) {
+      const result = await runQikinkSandboxTest(
+        typeof body.designImageUrl === "string" ? body.designImageUrl : undefined,
+      );
+      return NextResponse.json(result, { status: result.ok ? 200 : 502 });
+    }
+
     const orderNumber = String(body.orderNumber || body.merchantOrderId || "");
     if (!orderNumber) {
       return NextResponse.json({ error: "orderNumber required" }, { status: 400 });

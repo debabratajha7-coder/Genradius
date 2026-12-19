@@ -274,3 +274,118 @@ export async function createQikinkOrder(
     orderNumber: payload.order_number,
   };
 }
+
+/**
+ * Send a single Sandbox test order (search_from_my_products: 0) against
+ * sandbox.qikink.com so Qikink can verify Sandbox integration before
+ * approving Live API credentials.
+ */
+export async function runQikinkSandboxTest(designImageUrl?: string): Promise<{
+  ok: boolean;
+  status: number;
+  orderNumber: string;
+  orderId?: string;
+  message?: string;
+}> {
+  const clientId = env("QIKINK_CLIENT_ID");
+  const clientSecret = env("QIKINK_CLIENT_SECRET");
+  if (!clientId || !clientSecret) {
+    throw new Error("Qikink credentials are not configured");
+  }
+
+  const tokenBody = new URLSearchParams();
+  tokenBody.set("ClientId", clientId);
+  tokenBody.set("client_secret", clientSecret);
+
+  const tokRes = await fetch(`${SANDBOX_ORIGIN}/api/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: tokenBody.toString(),
+    cache: "no-store",
+  });
+  const tokData = (await tokRes.json().catch(() => ({}))) as {
+    Accesstoken?: string;
+    message?: string;
+    error?: string;
+  };
+  if (!tokRes.ok || !tokData.Accesstoken) {
+    throw new Error(
+      sanitizeErrorMessage(
+        tokData.error || tokData.message,
+        `Qikink sandbox auth failed (${tokRes.status})`,
+      ),
+    );
+  }
+
+  const orderNumber = `GRTST${Date.now().toString().slice(-8)}`;
+  const imgUrl =
+    designImageUrl && /^https:\/\//.test(designImageUrl)
+      ? designImageUrl
+      : "https://www.genradius.in/images/hero-doom.jpg";
+
+  const payload = {
+    order_number: orderNumber,
+    qikink_shipping: "1",
+    gateway: "Prepaid",
+    total_order_value: "899",
+    line_items: [
+      {
+        search_from_my_products: 0,
+        quantity: "1",
+        price: "899",
+        sku: "UOSsMRnHs-Bk-M",
+        print_type_id: 1,
+        designs: [
+          {
+            design_code: "DOOMTEST1",
+            width_inches: "12",
+            height_inches: "12",
+            placement_sku: "fr",
+            design_link: imgUrl,
+            mockup_link: imgUrl,
+          },
+        ],
+      },
+    ],
+    shipping_address: {
+      first_name: "Genradius",
+      last_name: "Test",
+      address1: "123 Test Street",
+      address2: "",
+      phone: "9876543210",
+      email: "test@genradius.in",
+      city: "Mumbai",
+      zip: "400001",
+      province: "Maharashtra",
+      country_code: "IN",
+    },
+  };
+
+  const ordRes = await fetch(`${SANDBOX_ORIGIN}/api/order/create`, {
+    method: "POST",
+    headers: {
+      ClientId: clientId,
+      Accesstoken: String(tokData.Accesstoken),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  const data = (await ordRes.json().catch(() => ({}))) as {
+    order_id?: string | number;
+    status_code?: string | number;
+    message?: string;
+    error?: string;
+  };
+  const statusCode = Number(data.status_code || ordRes.status);
+  const ok = ordRes.ok && statusCode < 400 && !data.error && Boolean(data.order_id);
+
+  return {
+    ok,
+    status: statusCode || ordRes.status,
+    orderNumber,
+    orderId: data.order_id ? String(data.order_id) : undefined,
+    message: sanitizeErrorMessage(data.error || data.message, ok ? "Sandbox order created" : "Sandbox order failed"),
+  };
+}
