@@ -82,6 +82,7 @@ export function ProductForm({
         qikinkSkuBySize: form.qikinkSkus,
         featured,
         active: form.active,
+        soldOut: form.soldOut,
         rating: Number(form.rating) || 4.5,
         reviewCount:
           form.reviewCount === ""
@@ -591,14 +592,25 @@ export function ProductForm({
         </label>
       </fieldset>
 
-      <label className="flex items-center gap-2 text-sm font-bold">
-        <input
-          type="checkbox"
-          checked={form.active}
-          onChange={(e) => set("active", e.target.checked)}
-        />
-        Active on storefront (shop &amp; product pages)
-      </label>
+      <div className="flex flex-col gap-2.5">
+        <label className="flex items-center gap-2 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={form.active}
+            onChange={(e) => set("active", e.target.checked)}
+          />
+          Active on storefront (shop &amp; product pages)
+        </label>
+
+        <label className="flex items-center gap-2 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={form.soldOut}
+            onChange={(e) => set("soldOut", e.target.checked)}
+          />
+          Sold out (show Sold Out badge &amp; disable buying)
+        </label>
+      </div>
 
       {error && <p className="text-sm font-semibold text-red-700">{error}</p>}
 

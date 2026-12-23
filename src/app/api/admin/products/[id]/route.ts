@@ -75,6 +75,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     if (body.sizes != null) update.sizes = splitList(body.sizes);
     if (body.featured != null) update.featured = Boolean(body.featured);
     if (body.active != null) update.active = Boolean(body.active);
+    if (body.soldOut != null) update.soldOut = Boolean(body.soldOut);
     if (body.rating != null) update.rating = Number(body.rating);
     if (body.stockBySize != null) update.stockBySize = body.stockBySize;
     if (body.qikinkSkuBySize !== undefined) {
@@ -123,6 +124,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
     revalidatePath("/");
     revalidatePath("/shop");
+    revalidatePath("/admin/products");
     revalidatePath(`/product/${row.slug}`);
     return NextResponse.json(row);
   } catch (e) {

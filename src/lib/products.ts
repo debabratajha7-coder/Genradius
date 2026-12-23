@@ -48,6 +48,7 @@ function toProductLean(doc: Record<string, unknown>): ProductLean {
     featured: Boolean(doc.featured),
     collectionTags: (doc.collectionTags as string[]) ?? [],
     active: doc.active !== false,
+    soldOut: typeof doc.soldOut === "boolean" ? doc.soldOut : undefined,
     bestPrice:
       doc.bestPrice != null && doc.bestPrice !== ""
         ? Number(doc.bestPrice)

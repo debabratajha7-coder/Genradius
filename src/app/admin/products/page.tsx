@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AdminGate } from "@/components/admin/AdminGate";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
+import { isProductSoldOut } from "@/lib/catalog-status";
 import Product from "@/models/Product";
 import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
+import { SoldOutToggle } from "@/components/admin/SoldOutToggle";
 
 export default async function AdminProductsPage() {
   let products: Array<{
@@ -11,6 +13,7 @@ export default async function AdminProductsPage() {
     slug: string;
     price: number;
     active?: boolean;
+    soldOut: boolean;
     featured?: boolean;
     images: string[];
   }> = [];
@@ -24,6 +27,7 @@ export default async function AdminProductsPage() {
       slug: p.slug,
       price: p.price,
       active: p.active,
+      soldOut: isProductSoldOut(p),
       featured: p.featured,
       images: p.images ?? [],
     }));
@@ -51,6 +55,7 @@ export default async function AdminProductsPage() {
               <th className="px-3 py-3">Item</th>
               <th className="px-3 py-3">Price</th>
               <th className="px-3 py-3">Flags</th>
+              <th className="px-3 py-3">Sold Out</th>
               <th className="px-3 py-3">Actions</th>
             </tr>
           </thead>
@@ -79,6 +84,9 @@ export default async function AdminProductsPage() {
                   {p.active === false ? "Hidden" : "Active"}
                 </td>
                 <td className="px-3 py-3">
+                  <SoldOutToggle id={p._id} initialSoldOut={p.soldOut} />
+                </td>
+                <td className="px-3 py-3">
                   <div className="flex gap-2">
                     <Link
                       href={`/admin/products/${p._id}`}
@@ -93,7 +101,7 @@ export default async function AdminProductsPage() {
             ))}
             {products.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-8 text-center text-[var(--moss)]">
+                <td colSpan={5} className="px-3 py-8 text-center text-[var(--moss)]">
                   No products yet — create one or run npm run seed.
                 </td>
               </tr>

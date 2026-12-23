@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AdminGate } from "@/components/admin/AdminGate";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
+import { isProductSoldOut } from "@/lib/catalog-status";
 import { productToFormValues } from "@/lib/product-form";
 import { getCategories } from "@/lib/products";
 import Product from "@/models/Product";
@@ -33,8 +34,10 @@ export default async function EditProductPage({ params }: Props) {
       categorySlugs: p.categorySlugs,
       collectionTags: p.collectionTags,
       sizes: p.sizes,
+      qikinkSkuBySize: p.qikinkSkuBySize,
       featured: p.featured,
       active: p.active,
+      soldOut: isProductSoldOut(p),
       rating: p.rating,
       reviewCount: p.reviewCount,
       offerTitle: p.offerTitle,

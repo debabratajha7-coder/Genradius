@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ProductLean } from "@/types/catalog";
-import { isProductForcedSoldOut } from "@/lib/catalog-status";
+import { isProductSoldOut } from "@/lib/catalog-status";
 import { discountPercent, formatINR } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 import { trackRecentlyViewed } from "@/components/home/RecentlyViewed";
@@ -26,7 +26,7 @@ function resolveBestPrice(product: ProductLean): number {
 }
 
 function stockFor(product: ProductLean, size: string): number | null {
-  if (isProductForcedSoldOut(product.slug)) return 0;
+  if (isProductSoldOut(product)) return 0;
   const map = product.stockBySize || {};
   const n = map[size];
   return typeof n === "number" ? n : null;

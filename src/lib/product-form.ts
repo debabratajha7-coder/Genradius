@@ -24,6 +24,7 @@ export type ProductFormValues = {
   qikinkSkus: string;
   featured: boolean;
   active: boolean;
+  soldOut: boolean;
   placements: PlacementId[];
   rating: string;
   reviewCount: string;
@@ -49,10 +50,11 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   badges: "",
   categorySlug: "",
   extraCollectionTags: "",
-  sizes: "S,M,L,XL,XXL",
+  sizes: "XS,S,M,L,XL,XXL",
   qikinkSkus: "",
   featured: false,
   active: true,
+  soldOut: false,
   placements: [],
   rating: "4.5",
   reviewCount: "0",
@@ -83,6 +85,7 @@ export function productToFormValues(
     qikinkSkuBySize?: Map<string, string> | Record<string, string> | null;
     featured?: boolean;
     active?: boolean;
+    soldOut?: boolean | null;
     rating?: number;
     reviewCount?: number;
     offerTitle?: string | null;
@@ -127,6 +130,7 @@ export function productToFormValues(
     qikinkSkus,
     featured: Boolean(p.featured),
     active: p.active !== false,
+    soldOut: Boolean(p.soldOut),
     placements: placementIds,
     rating: String(p.rating ?? 4.5),
     reviewCount: String(p.reviewCount ?? 0),

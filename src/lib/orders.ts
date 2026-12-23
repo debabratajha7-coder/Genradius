@@ -53,6 +53,9 @@ export async function priceCart(
     }
     const product = bySlug.get(item.slug);
     if (!product) return { ok: false, error: `Product unavailable: ${item.slug}` };
+    if (product.soldOut === true) {
+      return { ok: false, error: `${product.title} is sold out` };
+    }
     if (!product.sizes?.includes(item.size)) {
       return { ok: false, error: `Size ${item.size} unavailable for ${product.title}` };
     }

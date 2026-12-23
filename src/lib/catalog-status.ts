@@ -40,3 +40,15 @@ export function isProductForcedSoldOut(slug?: string): boolean {
   const s = (slug || "").trim().toLowerCase();
   return !IN_STOCK_PRODUCT_SLUGS.has(s);
 }
+
+/**
+ * Effective sold-out status for a product.
+ * Explicit per-product `soldOut` boolean from admin overrides the default fallback.
+ */
+export function isProductSoldOut(product: {
+  slug?: string;
+  soldOut?: boolean | null;
+}): boolean {
+  if (typeof product.soldOut === "boolean") return product.soldOut;
+  return isProductForcedSoldOut(product.slug);
+}

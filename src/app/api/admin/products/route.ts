@@ -89,12 +89,13 @@ export async function POST(req: Request) {
       rating: Number(body.rating) || 4.5,
       reviewCount,
       categorySlugs: splitList(body.categorySlugs),
-      sizes: splitList(body.sizes, "S,M,L,XL,XXL"),
+      sizes: splitList(body.sizes, "XS,S,M,L,XL,XXL"),
       stockBySize: body.stockBySize || {},
       qikinkSkuBySize: normalizeQikinkSkuMap(body.qikinkSkuBySize),
       featured: Boolean(body.featured),
       collectionTags: splitList(body.collectionTags),
       active: body.active !== false,
+      soldOut: Boolean(body.soldOut),
       bestPrice:
         body.bestPrice != null && body.bestPrice !== ""
           ? Number(body.bestPrice)

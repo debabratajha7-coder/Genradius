@@ -5,7 +5,7 @@
 
 import type { CategoryLean, ProductLean, PromoLean } from "@/types/catalog";
 
-const sizes = ["S", "M", "L", "XL", "XXL"] as const;
+const sizes = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 
 function stock(): Record<string, number> {
   return { S: 8, M: 20, L: 24, XL: 14, XXL: 6 };

@@ -41,6 +41,7 @@ export type ProductLean = {
   featured: boolean;
   collectionTags: string[];
   active?: boolean;
+  soldOut?: boolean;
   bestPrice?: number | null;
   offerTitle?: string;
   offerDetail?: string;

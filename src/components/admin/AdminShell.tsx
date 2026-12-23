@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   PERMISSION_BY_PATH,
   type AdminPermissionId,
@@ -40,10 +40,6 @@ const GROUPS: {
     ],
   },
   {
-    title: "Team",
-    links: [{ href: "/admin/team", label: "Admin users" }],
-  },
-  {
     title: "More",
     links: [
       { href: "/admin/orders", label: "Orders" },
@@ -71,6 +67,9 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+
   const can = (permission: AdminPermissionId) =>
     admin.role === "owner" || admin.permissions.includes(permission);
 
@@ -81,6 +80,38 @@ export function AdminShell({
       return !perm || can(perm);
     }),
   })).filter((g) => g.links.length > 0);
+
+  const trimmedQuery = query.trim();
+  const normalizedQuery = trimmedQuery.toLowerCase();
+  const visibleLinks = groups.flatMap((g) =>
+    g.links.map((l) => ({ ...l, group: g.title })),
+  );
+  const searchResults =
+    normalizedQuery.length > 0
+      ? visibleLinks.filter(
+          (l) =>
+            l.label.toLowerCase().includes(normalizedQuery) ||
+            l.group.toLowerCase().includes(normalizedQuery) ||
+            l.href.toLowerCase().includes(normalizedQuery),
+        )
+      : [];
+
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (trimmedQuery === "22") {
+      if (can("team")) {
+        setQuery("");
+        setSearchFocused(false);
+        router.push("/admin/team");
+      }
+      return;
+    }
+    if (searchResults.length > 0) {
+      setQuery("");
+      setSearchFocused(false);
+      router.push(searchResults[0].href);
+    }
+  }
 
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -101,6 +132,43 @@ export function AdminShell({
               {admin.role === "owner" ? " · Owner" : " · Staff"}
             </p>
           </div>
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative w-full max-w-xs sm:w-64"
+          >
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+              placeholder="Search admin..."
+              aria-label="Search admin"
+              className="w-full rounded-md border-2 border-[var(--ink)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--ink)] placeholder:text-[var(--moss)] shadow-[2px_2px_0_0_var(--ink)] focus:outline-none"
+            />
+            {searchFocused && normalizedQuery.length > 0 && searchResults.length > 0 && (
+              <div className="absolute right-0 left-0 z-30 mt-1.5 max-h-60 overflow-y-auto rounded-md border-2 border-[var(--ink)] bg-white shadow-[4px_4px_0_0_var(--ink)]">
+                {searchResults.map((item) => (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setQuery("");
+                      setSearchFocused(false);
+                      router.push(item.href);
+                    }}
+                    className="flex w-full items-center justify-between border-b border-[var(--ink)]/15 px-3 py-2 text-left text-xs font-extrabold uppercase last:border-b-0 hover:bg-[var(--accent-soft)]"
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[10px] font-bold text-[var(--moss)]">
+                      {item.group}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </form>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/"
