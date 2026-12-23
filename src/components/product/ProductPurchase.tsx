@@ -32,11 +32,38 @@ function stockFor(product: ProductLean, size: string): number | null {
   return typeof n === "number" ? n : null;
 }
 
+/** Base colour (main photos) + colourways. Empty when the product has no colour options. */
+function colorOptionsFor(product: ProductLean) {
+  const base = String(product.baseColor || "").trim();
+  if (!base) return [];
+  return [
+    { name: base, images: product.images },
+    ...(product.colorVariants ?? [])
+      .filter((v) => v.name && v.name !== base)
+      .map((v) => ({
+        name: v.name,
+        images: v.images.length ? v.images : product.images,
+      })),
+  ];
+}
+
 export function ProductPurchase({ product }: { product: ProductLean }) {
   const { addItem, openCart } = useCart();
+  const colorOptions = colorOptionsFor(product);
+  const [colorName, setColorName] = useState(colorOptions[0]?.name ?? "");
+  const selectedColor =
+    colorOptions.find((c) => c.name === colorName) ?? colorOptions[0];
+  const images = selectedColor?.images?.length
+    ? selectedColor.images
+    : product.images;
   const [size, setSize] = useState(product.sizes[1] ?? product.sizes[0] ?? "M");
   const [active, setActive] = useState(0);
   const [added, setAdded] = useState(false);
+
+  const pickColor = (name: string) => {
+    setColorName(name);
+    setActive(0);
+  };
   const off = discountPercent(product.price, product.compareAtPrice);
   const best = resolveBestPrice(product);
   const selectedStock = stockFor(product, size);
@@ -60,9 +87,10 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
       productId: product._id,
       slug: product.slug,
       title: product.title,
-      image: product.images[0],
+      image: images[0],
       price: product.price,
       size,
+      color: selectedColor?.name ?? "",
     });
     setAdded(true);
   };
@@ -112,7 +140,7 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <Image
-                    src={product.images[active] ?? product.images[0]}
+                    src={images[active] ?? images[0]}
                     alt={product.title}
                     fill
                     className="object-contain p-3 sm:p-5"
@@ -138,17 +166,17 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
                 ))}
               </div>
 
-              {product.images.length > 1 ? (
+              {images.length > 1 ? (
                 <div className="absolute right-4 bottom-4 rounded-full bg-[var(--ink-deep)]/70 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] text-white tabular-nums backdrop-blur">
                   {String(active + 1).padStart(2, "0")} /{" "}
-                  {String(product.images.length).padStart(2, "0")}
+                  {String(images.length).padStart(2, "0")}
                 </div>
               ) : null}
             </div>
 
-            {product.images.length > 1 && (
+            {images.length > 1 && (
               <div className="scrollbar-none mt-3 flex gap-2 overflow-x-auto">
-                {product.images.map((src, i) => (
+                {images.map((src, i) => (
                   <button
                     key={src}
                     type="button"
@@ -229,6 +257,51 @@ export function ProductPurchase({ product }: { product: ProductLean }) {
               detail={product.offerDetail}
               price={product.offerPrice}
             />
+
+            {/* Colour */}
+            {colorOptions.length > 1 ? (
+              <div className="mt-7">
+                <p className="mb-3 text-[10px] font-bold tracking-[0.2em] text-[var(--muted)] uppercase">
+                  Colour{" "}
+                  <span className="ml-1 text-[var(--ink)]">— {selectedColor?.name}</span>
+                </p>
+                <div
+                  className="flex flex-wrap gap-2.5"
+                  role="radiogroup"
+                  aria-label="Select colour"
+                >
+                  {colorOptions.map((c) => {
+                    const selected = c.name === selectedColor?.name;
+                    return (
+                      <button
+                        key={c.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        aria-label={`Colour ${c.name}`}
+                        onClick={() => pickColor(c.name)}
+                        className={`group flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-xs font-bold transition ${
+                          selected
+                            ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                            : "border-[var(--ink)]/15 bg-white/70 text-[var(--ink)] hover:border-[var(--ink)]/60"
+                        }`}
+                      >
+                        <span className="relative h-8 w-8 overflow-hidden rounded-full border border-[var(--ink)]/20 bg-[var(--surface)]">
+                          <Image
+                            src={c.images[0]}
+                            alt=""
+                            fill
+                            className="object-cover"
+                            sizes="32px"
+                          />
+                        </span>
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             {/* Size */}
             <div className="mt-7">

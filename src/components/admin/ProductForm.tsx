@@ -30,8 +30,22 @@ export function ProductForm({
     categorySlug: categories[0]?.slug ?? "",
     ...initial,
   });
+  const [hasColors, setHasColors] = useState(
+    Boolean(initial?.baseColor?.trim() || initial?.colorVariants?.length),
+  );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const PRESET_COLORS = [
+    "Black",
+    "White",
+    "Navy",
+    "Grey",
+    "Olive",
+    "Beige",
+    "Maroon",
+    "Brown",
+  ];
 
   function set<K extends keyof ProductFormValues>(
     key: K,
@@ -49,10 +63,57 @@ export function ProductForm({
     }));
   }
 
+  function addColorVariant() {
+    setForm((f) => ({
+      ...f,
+      colorVariants: [
+        ...f.colorVariants,
+        { name: "", images: [], qikinkSkus: "" },
+      ],
+    }));
+  }
+
+  function updateColorVariant(
+    index: number,
+    patch: Partial<ProductFormValues["colorVariants"][number]>,
+  ) {
+    setForm((f) => ({
+      ...f,
+      colorVariants: f.colorVariants.map((v, i) =>
+        i === index ? { ...v, ...patch } : v,
+      ),
+    }));
+  }
+
+  function removeColorVariant(index: number) {
+    setForm((f) => ({
+      ...f,
+      colorVariants: f.colorVariants.filter((_, i) => i !== index),
+    }));
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!form.categorySlug) {
       setError("Pick a product category");
+      return;
+    }
+    if (hasColors && form.colorVariants.length && !form.baseColor.trim()) {
+      setError("Name the base colour (the colour of your main photos) before adding colour variants.");
+      return;
+    }
+    const unnamed = hasColors
+      ? form.colorVariants.find(
+          (v) =>
+            (v.name.trim() && v.images.length === 0) ||
+            (!v.name.trim() && v.images.length > 0) ||
+            v.name.trim().toLowerCase() === form.baseColor.trim().toLowerCase(),
+        )
+      : undefined;
+    if (unnamed) {
+      setError(
+        "Each colour variant needs a unique name and at least one photo (and can't repeat the base colour).",
+      );
       return;
     }
     setBusy(true);
@@ -72,6 +133,14 @@ export function ProductForm({
         slug: form.slug,
         description: form.description,
         images: form.images,
+        baseColor: hasColors ? form.baseColor.trim() : "",
+        colorVariants: hasColors
+          ? form.colorVariants.map((v) => ({
+              name: v.name.trim(),
+              images: v.images,
+              qikinkSkus: v.qikinkSkus,
+            }))
+          : [],
         price: Number(form.price),
         compareAtPrice: Number(form.compareAtPrice || form.price),
         bestPrice: form.bestPrice === "" ? null : Number(form.bestPrice),
@@ -197,6 +266,125 @@ export function ProductForm({
         onChange={(images) => set("images", images)}
         cropAspect={3 / 4}
       />
+
+      <div className="space-y-4 rounded-md border-2 border-[var(--ink)] bg-[var(--sand)]/40 p-4 shadow-[2px_2px_0_0_var(--ink)]">
+        <label className="flex cursor-pointer items-center gap-2.5 text-xs font-extrabold tracking-wider uppercase">
+          <input
+            type="checkbox"
+            checked={hasColors}
+            onChange={(e) => setHasColors(e.target.checked)}
+          />
+          Keep colour options for this product
+        </label>
+
+        {!hasColors ? (
+          <p className="text-xs text-[var(--moss)]">
+            Off — using normal product upload only (no colour switcher on the product page).
+          </p>
+        ) : (
+          <div className="space-y-4 pt-1">
+            <p className="text-xs text-[var(--moss)]">
+              The photos above are your <strong>base colour</strong>. Pick it below and add
+              any extra colours with their own photos.
+            </p>
+
+            <div className="space-y-2">
+              <label className="block space-y-1 text-xs font-extrabold uppercase">
+                Base colour (colour of the main photos above)
+                <input
+                  className={field}
+                  value={form.baseColor}
+                  onChange={(e) => set("baseColor", e.target.value)}
+                  placeholder="Black"
+                  maxLength={40}
+                />
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESET_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => set("baseColor", c)}
+                    className={`rounded border border-[var(--ink)] px-2 py-0.5 text-[11px] font-bold uppercase ${
+                      form.baseColor.toLowerCase() === c.toLowerCase()
+                        ? "bg-[var(--ink)] text-white"
+                        : "bg-white hover:bg-[var(--accent-soft)]"
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {form.colorVariants.map((v, i) => (
+              <div
+                key={i}
+                className="space-y-3 rounded-md border-2 border-[var(--ink)] bg-white p-3"
+              >
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="block min-w-48 flex-1 space-y-1 text-xs font-extrabold uppercase">
+                    Colour name
+                    <input
+                      className={field}
+                      value={v.name}
+                      onChange={(e) => updateColorVariant(i, { name: e.target.value })}
+                      placeholder="White"
+                      maxLength={40}
+                    />
+                  </label>
+                  <label className="block min-w-64 flex-1 space-y-1 text-xs font-extrabold uppercase">
+                    Qikink SKUs for this colour (Size:SKU, comma-separated)
+                    <input
+                      className={field}
+                      value={v.qikinkSkus}
+                      onChange={(e) => updateColorVariant(i, { qikinkSkus: e.target.value })}
+                      placeholder="S:v-201, M:v-202, L:v-203"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => removeColorVariant(i)}
+                    className="rounded-md border-2 border-[var(--ink)] bg-white px-3 py-2 text-xs font-extrabold uppercase shadow-[2px_2px_0_0_var(--ink)]"
+                  >
+                    Remove colour
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => updateColorVariant(i, { name: c })}
+                      className={`rounded border border-[var(--ink)] px-2 py-0.5 text-[11px] font-bold uppercase ${
+                        v.name.toLowerCase() === c.toLowerCase()
+                          ? "bg-[var(--ink)] text-white"
+                          : "bg-white hover:bg-[var(--accent-soft)]"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <ImageUploader
+                  label={`Photos — ${v.name || "this colour"}`}
+                  images={v.images}
+                  onChange={(images) => updateColorVariant(i, { images })}
+                  cropAspect={3 / 4}
+                />
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={addColorVariant}
+              className="rounded-md border-2 border-[var(--ink)] bg-white px-4 py-2 text-xs font-extrabold uppercase shadow-[2px_2px_0_0_var(--ink)]"
+            >
+              + Add colour
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <label className="block space-y-1 text-xs font-extrabold uppercase">

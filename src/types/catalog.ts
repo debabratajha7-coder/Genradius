@@ -24,9 +24,17 @@ export type ProductReview = {
   verified: boolean;
 };
 
+export type ProductColorVariant = {
+  name: string;
+  images: string[];
+  qikinkSkuBySize?: Record<string, string>;
+};
+
 export type ProductLean = {
   _id: string;
   title: string;
+  baseColor?: string;
+  colorVariants?: ProductColorVariant[];
   slug: string;
   description: string;
   images: string[];

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
 import {
+  normalizeColorVariants,
   normalizeHighlights,
   normalizeQikinkSkuMap,
   normalizeReviews,
@@ -83,6 +84,8 @@ export async function POST(req: Request) {
       slug,
       description: String(body.description || ""),
       images,
+      baseColor: String(body.baseColor || "").trim().slice(0, 40),
+      colorVariants: normalizeColorVariants(body.colorVariants),
       price: Number(body.price) || 0,
       compareAtPrice: Number(body.compareAtPrice) || Number(body.price) || 0,
       badges: splitList(body.badges),

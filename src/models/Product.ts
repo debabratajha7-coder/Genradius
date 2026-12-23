@@ -16,6 +16,16 @@ const SpecSchema = new Schema(
   { _id: false },
 );
 
+/** Extra colourway: its own photos + optional per-size Qikink SKUs. */
+const ColorVariantSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    images: { type: [String], default: [] },
+    qikinkSkuBySize: { type: Map, of: String, default: {} },
+  },
+  { _id: false },
+);
+
 const ReviewSchema = new Schema(
   {
     name: { type: String, required: true },
@@ -33,6 +43,10 @@ const ProductSchema = new Schema(
     slug: { type: String, required: true, unique: true, index: true },
     description: { type: String, required: true },
     images: { type: [String], required: true },
+    /** Name of the colour the main `images` show (e.g. "Black"). Empty = no colour switcher. */
+    baseColor: { type: String, default: "" },
+    /** Additional colourways shown as swatches on the PDP. */
+    colorVariants: { type: [ColorVariantSchema], default: [] },
     price: { type: Number, required: true },
     compareAtPrice: { type: Number, required: true },
     badges: { type: [String], default: [] },

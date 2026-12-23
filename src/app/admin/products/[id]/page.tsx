@@ -27,6 +27,8 @@ export default async function EditProductPage({ params }: Props) {
       slug: p.slug,
       description: p.description,
       images: p.images ?? [],
+      baseColor: p.baseColor,
+      colorVariants: p.colorVariants ?? [],
       price: p.price,
       compareAtPrice: p.compareAtPrice,
       bestPrice: p.bestPrice,

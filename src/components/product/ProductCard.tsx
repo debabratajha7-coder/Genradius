@@ -44,6 +44,7 @@ export function ProductCard({
       image: product.images[0],
       price: product.price,
       size: defaultSize,
+      color: product.baseColor || "",
     });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1400);

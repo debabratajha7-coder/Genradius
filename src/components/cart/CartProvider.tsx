@@ -17,6 +17,8 @@ export type CartItem = {
   image: string;
   price: number;
   size: string;
+  /** Colourway name; empty for products without colour options (older carts too). */
+  color?: string;
   qty: number;
 };
 
@@ -26,8 +28,8 @@ type CartContextValue = {
   openCart: () => void;
   closeCart: () => void;
   addItem: (item: Omit<CartItem, "qty"> & { qty?: number }) => void;
-  removeItem: (productId: string, size: string) => void;
-  updateQty: (productId: string, size: string, qty: number) => void;
+  removeItem: (productId: string, size: string, color?: string) => void;
+  updateQty: (productId: string, size: string, qty: number, color?: string) => void;
   clearCart: () => void;
   count: number;
   subtotal: number;
@@ -60,7 +62,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (item: Omit<CartItem, "qty"> & { qty?: number }) => {
       setItems((prev) => {
         const idx = prev.findIndex(
-          (p) => p.productId === item.productId && p.size === item.size,
+          (p) =>
+            p.productId === item.productId &&
+            p.size === item.size &&
+            (p.color ?? "") === (item.color ?? ""),
         );
         if (idx >= 0) {
           const next = [...prev];
@@ -77,21 +82,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const removeItem = useCallback((productId: string, size: string) => {
-    setItems((prev) =>
-      prev.filter((p) => !(p.productId === productId && p.size === size)),
-    );
-  }, []);
+  const removeItem = useCallback(
+    (productId: string, size: string, color = "") => {
+      setItems((prev) =>
+        prev.filter(
+          (p) =>
+            !(
+              p.productId === productId &&
+              p.size === size &&
+              (p.color ?? "") === color
+            ),
+        ),
+      );
+    },
+    [],
+  );
 
   const updateQty = useCallback(
-    (productId: string, size: string, qty: number) => {
+    (productId: string, size: string, qty: number, color = "") => {
       if (qty < 1) {
-        removeItem(productId, size);
+        removeItem(productId, size, color);
         return;
       }
       setItems((prev) =>
         prev.map((p) =>
-          p.productId === productId && p.size === size ? { ...p, qty } : p,
+          p.productId === productId &&
+          p.size === size &&
+          (p.color ?? "") === color
+            ? { ...p, qty }
+            : p,
         ),
       );
     },

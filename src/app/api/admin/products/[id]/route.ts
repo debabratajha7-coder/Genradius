@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { connectDB, useMemoryCatalog } from "@/lib/db";
 import {
+  normalizeColorVariants,
   normalizeHighlights,
   normalizeQikinkSkuMap,
   normalizeReviews,
@@ -64,6 +65,10 @@ export async function PUT(req: Request, ctx: Ctx) {
     if (body.slug != null) update.slug = slugify(String(body.slug));
     if (body.description != null) update.description = String(body.description);
     if (body.images != null) update.images = body.images;
+    if (body.baseColor != null)
+      update.baseColor = String(body.baseColor).trim().slice(0, 40);
+    if (body.colorVariants !== undefined)
+      update.colorVariants = normalizeColorVariants(body.colorVariants);
     if (body.price != null) update.price = Number(body.price);
     if (body.compareAtPrice != null)
       update.compareAtPrice = Number(body.compareAtPrice);

@@ -6,6 +6,7 @@ const OrderItemSchema = new Schema(
     slug: { type: String, required: true },
     title: { type: String, required: true },
     size: { type: String, required: true },
+    color: { type: String, default: "" },
     qty: { type: Number, required: true },
     price: { type: Number, required: true },
     weightKg: { type: Number, default: 0.4 },

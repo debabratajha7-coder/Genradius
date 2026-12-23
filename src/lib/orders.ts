@@ -9,6 +9,7 @@ export type CheckoutItemInput = {
   productId: string;
   slug: string;
   size: string;
+  color?: string;
   qty: number;
 };
 
@@ -17,6 +18,7 @@ export type PricedItem = {
   slug: string;
   title: string;
   size: string;
+  color: string;
   qty: number;
   price: number;
   qikinkSku?: string;
@@ -77,20 +79,34 @@ export async function priceCart(
             : `Only ${stock} left for ${product.title} (${item.size})`,
       };
     }
-    const qikinkMap = product.qikinkSkuBySize as
+    // Colour: default to the base colour; a named colourway must exist on the product.
+    const baseColor = String(product.baseColor || "").trim();
+    const variants = (product.colorVariants ?? []) as {
+      name: string;
+      qikinkSkuBySize?: Map<string, string> | Record<string, string>;
+    }[];
+    const requestedColor = String(item.color || "").trim() || baseColor;
+    const variant = requestedColor && requestedColor !== baseColor
+      ? variants.find((v) => v.name === requestedColor)
+      : undefined;
+    if (requestedColor && requestedColor !== baseColor && !variant) {
+      return { ok: false, error: `Colour ${requestedColor} unavailable for ${product.title}` };
+    }
+
+    // Qikink SKU: colourway's own SKU map if it's a variant, else the product's map.
+    const skuMap = (variant ? variant.qikinkSkuBySize : product.qikinkSkuBySize) as
       | Map<string, string>
       | Record<string, string>
       | undefined;
     const qikinkSku =
-      (qikinkMap instanceof Map
-        ? qikinkMap.get(item.size)
-        : qikinkMap?.[item.size]) || "";
+      (skuMap instanceof Map ? skuMap.get(item.size) : skuMap?.[item.size]) || "";
 
     priced.push({
       productId: String(product._id),
       slug: product.slug,
       title: product.title,
       size: item.size,
+      color: requestedColor,
       qty,
       price: product.price,
       qikinkSku: String(qikinkSku).trim(),

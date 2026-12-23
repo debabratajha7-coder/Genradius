@@ -9,11 +9,20 @@ import type {
   ProductSpec,
 } from "@/types/catalog";
 
+export type ColorVariantFormValue = {
+  name: string;
+  images: string[];
+  /** Comma-separated "Size:SKU" pairs, same format as qikinkSkus */
+  qikinkSkus: string;
+};
+
 export type ProductFormValues = {
   title: string;
   slug: string;
   description: string;
   images: string[];
+  baseColor: string;
+  colorVariants: ColorVariantFormValue[];
   price: string;
   compareAtPrice: string;
   bestPrice: string;
@@ -44,6 +53,8 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
   slug: "",
   description: "",
   images: [],
+  baseColor: "",
+  colorVariants: [],
   price: "",
   compareAtPrice: "",
   bestPrice: "",
@@ -75,6 +86,12 @@ export function productToFormValues(
     slug: string;
     description: string;
     images: string[];
+    baseColor?: string | null;
+    colorVariants?: {
+      name: string;
+      images?: string[];
+      qikinkSkuBySize?: Map<string, string> | Record<string, string> | null;
+    }[];
     price: number;
     compareAtPrice: number;
     bestPrice?: number | null;
@@ -115,11 +132,30 @@ export function productToFormValues(
     .map(([k, v]) => `${k}:${v}`)
     .join(", ");
 
+  const colorVariants: ColorVariantFormValue[] = (p.colorVariants ?? []).map(
+    (v) => {
+      const entries =
+        v.qikinkSkuBySize instanceof Map
+          ? Array.from(v.qikinkSkuBySize.entries())
+          : Object.entries(v.qikinkSkuBySize || {});
+      return {
+        name: v.name || "",
+        images: v.images ?? [],
+        qikinkSkus: entries
+          .filter(([k, s]) => k && s)
+          .map(([k, s]) => `${k}:${s}`)
+          .join(", "),
+      };
+    },
+  );
+
   return {
     title: p.title,
     slug: p.slug,
     description: p.description,
     images: p.images ?? [],
+    baseColor: p.baseColor ?? "",
+    colorVariants,
     price: String(p.price),
     compareAtPrice: String(p.compareAtPrice),
     bestPrice: p.bestPrice != null ? String(p.bestPrice) : "",
@@ -186,6 +222,34 @@ export function normalizeQikinkSkuMap(raw: unknown): Record<string, string> {
     }
   }
   return out;
+}
+
+/** Normalize colour variants from admin form / API body. */
+export function normalizeColorVariants(raw: unknown): {
+  name: string;
+  images: string[];
+  qikinkSkuBySize: Record<string, string>;
+}[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((v) => {
+      const row = v as {
+        name?: unknown;
+        images?: unknown;
+        qikinkSkus?: unknown;
+        qikinkSkuBySize?: unknown;
+      };
+      return {
+        name: String(row.name || "").trim().slice(0, 40),
+        images: Array.isArray(row.images)
+          ? row.images.map(String).filter(Boolean)
+          : [],
+        qikinkSkuBySize: normalizeQikinkSkuMap(
+          row.qikinkSkus ?? row.qikinkSkuBySize,
+        ),
+      };
+    })
+    .filter((v) => v.name && v.images.length > 0);
 }
 
 /** Normalize list payloads from admin form / API body. */

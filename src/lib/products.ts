@@ -17,6 +17,14 @@ function mapStock(
   return stock;
 }
 
+function mapStringRecord(
+  raw: Map<string, string> | Record<string, string> | undefined | null,
+): Record<string, string> {
+  if (!raw) return {};
+  if (raw instanceof Map) return Object.fromEntries(raw.entries());
+  return raw;
+}
+
 function toProductLean(doc: Record<string, unknown>): ProductLean {
   const reviews = Array.isArray(doc.reviews)
     ? (doc.reviews as ProductLean["reviews"])
@@ -35,6 +43,16 @@ function toProductLean(doc: Record<string, unknown>): ProductLean {
     slug: doc.slug as string,
     description: doc.description as string,
     images: doc.images as string[],
+    baseColor: String(doc.baseColor || ""),
+    colorVariants: Array.isArray(doc.colorVariants)
+      ? (doc.colorVariants as Record<string, unknown>[]).map((v) => ({
+          name: String(v.name || ""),
+          images: Array.isArray(v.images) ? (v.images as string[]) : [],
+          qikinkSkuBySize: mapStringRecord(
+            v.qikinkSkuBySize as Map<string, string> | Record<string, string>,
+          ),
+        }))
+      : [],
     price: doc.price as number,
     compareAtPrice: doc.compareAtPrice as number,
     badges: (doc.badges as string[]) ?? [],

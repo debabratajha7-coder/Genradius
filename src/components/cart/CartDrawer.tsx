@@ -116,8 +116,8 @@ function CartBody({
 }: {
   items: ReturnType<typeof useCart>["items"];
   closeCart: () => void;
-  removeItem: (productId: string, size: string) => void;
-  updateQty: (productId: string, size: string, qty: number) => void;
+  removeItem: (productId: string, size: string, color?: string) => void;
+  updateQty: (productId: string, size: string, qty: number, color?: string) => void;
   subtotal: number;
   sheet?: boolean;
 }) {
@@ -149,7 +149,7 @@ function CartBody({
       <ul className="scrollbar-none flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
         {items.map((item) => (
           <li
-            key={`${item.productId}-${item.size}`}
+            key={`${item.productId}-${item.size}-${item.color ?? ""}`}
             className="flex gap-4 border-b border-[var(--ink)]/8 pb-4 last:border-b-0"
           >
             <div className="relative h-28 w-22 shrink-0 overflow-hidden rounded-2xl bg-[var(--surface)]">
@@ -170,6 +170,13 @@ function CartBody({
                 {item.title}
               </Link>
               <p className="mt-1 text-xs text-[var(--muted)]">
+                {item.color ? (
+                  <>
+                    Colour{" "}
+                    <span className="font-bold text-[var(--ink)]">{item.color}</span>
+                    {" · "}
+                  </>
+                ) : null}
                 Size <span className="font-bold text-[var(--ink)]">{item.size}</span>
               </p>
               <p className="mt-1 text-sm font-bold tabular-nums">
@@ -182,7 +189,7 @@ function CartBody({
                     className="flex h-7 w-7 items-center justify-center rounded-full text-sm transition hover:bg-[var(--ink)] hover:text-white"
                     aria-label="Decrease quantity"
                     onClick={() =>
-                      updateQty(item.productId, item.size, item.qty - 1)
+                      updateQty(item.productId, item.size, item.qty - 1, item.color)
                     }
                   >
                     −
@@ -193,7 +200,7 @@ function CartBody({
                     className="flex h-7 w-7 items-center justify-center rounded-full text-sm transition hover:bg-[var(--ink)] hover:text-white"
                     aria-label="Increase quantity"
                     onClick={() =>
-                      updateQty(item.productId, item.size, item.qty + 1)
+                      updateQty(item.productId, item.size, item.qty + 1, item.color)
                     }
                   >
                     +
@@ -202,7 +209,7 @@ function CartBody({
                 <button
                   type="button"
                   className="text-[10px] font-bold tracking-[0.16em] text-[var(--muted)] uppercase underline-offset-4 transition hover:text-[var(--ink)] hover:underline"
-                  onClick={() => removeItem(item.productId, item.size)}
+                  onClick={() => removeItem(item.productId, item.size, item.color)}
                 >
                   Remove
                 </button>

@@ -148,13 +148,16 @@ export async function pushOrderToQikink(
   // then fallback to "<slug>-<size>" if admin named Qikink SKUs after store slugs.
   const slugs = [...new Set(order.items.map((i) => i.slug))];
   const products = await Product.find({ slug: { $in: slugs } })
-    .select({ slug: 1, qikinkSkuBySize: 1 })
+    .select({ slug: 1, baseColor: 1, qikinkSkuBySize: 1, colorVariants: 1 })
     .lean();
   const productBySlug = new Map(products.map((p) => [p.slug, p]));
 
   const lineItems = order.items.map((item) => {
     const prod = productBySlug.get(item.slug);
-    const map = prod?.qikinkSkuBySize as
+    const variant = (prod?.colorVariants ?? []).find(
+      (v) => v.name && v.name === item.color && item.color !== prod?.baseColor,
+    );
+    const map = (variant ? variant.qikinkSkuBySize : prod?.qikinkSkuBySize) as
       | Map<string, string>
       | Record<string, string>
       | undefined;
