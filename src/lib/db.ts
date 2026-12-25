@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
+function getMongoUri(): string {
+  return (process.env.MONGODB_URI || "").trim();
+}
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -20,28 +22,31 @@ const cached: MongooseCache = global.mongooseCache ?? {
 global.mongooseCache = cached;
 
 export function useMemoryCatalog(): boolean {
-  return (
-    process.env.USE_MEMORY_CATALOG === "true" ||
-    !MONGODB_URI ||
-    MONGODB_URI.trim() === ""
-  );
+  const uri = getMongoUri();
+  return process.env.USE_MEMORY_CATALOG === "true" || !uri;
 }
 
 export async function connectDB(): Promise<typeof mongoose | null> {
   if (useMemoryCatalog()) return null;
 
-  if (cached.conn) return cached.conn;
+  if (cached.conn && mongoose.connection.readyState === 1) {
+    return cached.conn;
+  }
 
-  if (!cached.promise) {
-    cached.promise = mongoose.connect(MONGODB_URI!, {
+  if (mongoose.connection.readyState !== 2) {
+    cached.conn = null;
+    cached.promise = mongoose.connect(getMongoUri(), {
       bufferCommands: false,
+      maxPoolSize: 1,
+      serverSelectionTimeoutMS: 10000,
     });
   }
 
   try {
-    cached.conn = await cached.promise;
+    cached.conn = await cached.promise!;
     return cached.conn;
   } catch (error) {
+    cached.conn = null;
     cached.promise = null;
     throw error;
   }
