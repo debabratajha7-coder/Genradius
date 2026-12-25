@@ -124,7 +124,7 @@ export function Footer() {
         </div>
 
         {/* Links */}
-        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-white/10 pt-10 sm:grid-cols-4 lg:mt-16 lg:gap-8">
+        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 pt-10 sm:grid-cols-4 lg:mt-16 lg:gap-8">
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <h3 className="eyebrow eyebrow--bare mb-4 text-white/45">
@@ -176,7 +176,7 @@ export function Footer() {
         </div>
 
         {/* Giant wordmark */}
-        <div className="mt-14 border-t border-white/10 pt-8 lg:mt-20">
+        <div className="mt-14 pt-8 lg:mt-20">
           <p
             aria-hidden
             className="font-[family-name:var(--font-logo)] text-[13.5vw] leading-[0.85] font-extrabold tracking-[-0.03em] uppercase text-white/[0.07] select-none lg:text-[12vw]"

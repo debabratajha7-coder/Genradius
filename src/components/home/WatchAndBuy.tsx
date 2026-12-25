@@ -109,8 +109,7 @@ export function WatchAndBuy({
   return (
     <section className="relative my-4 overflow-hidden py-10 sm:my-8 sm:py-20">
       {/* Backdrop */}
-      <div className="absolute inset-0 -z-10 bg-[var(--surface)]" />
-      <div className="bg-grid absolute inset-0 -z-10 opacity-80" aria-hidden />
+      <div className="absolute inset-0 -z-10 bg-white" />
       <div
         className="orb orb--pop -top-32 left-[8%] h-[24rem] w-[24rem] -z-10 opacity-70"
         aria-hidden

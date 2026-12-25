@@ -62,7 +62,7 @@ export function MobileTabBar() {
 
   return (
     <nav
-      className="app-tabbar fixed inset-x-0 bottom-0 z-30 border-t border-[var(--ink)]/10 bg-[var(--background)]/92 shadow-[0_-8px_30px_rgba(23,22,15,0.08)] backdrop-blur-xl transition-transform duration-300 lg:hidden"
+      className="app-tabbar fixed inset-x-0 bottom-0 z-30 bg-white/95 shadow-[0_-8px_30px_rgba(23,22,15,0.08)] backdrop-blur-xl transition-transform duration-300 lg:hidden"
       aria-label="App navigation"
     >
       <div className="mx-auto grid h-[var(--app-tabbar-h)] max-w-lg grid-cols-4 px-1">

@@ -52,8 +52,12 @@ export function ProductCard({
 
   return (
     <motion.article
-      whileHover={reduce ? undefined : { y: -6 }}
-      transition={{ duration: 0.5, ease }}
+      initial={reduce ? false : { opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      whileHover={reduce ? undefined : { y: -8 }}
+      whileTap={reduce ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.55, ease }}
       className="group flex h-full w-full flex-col"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

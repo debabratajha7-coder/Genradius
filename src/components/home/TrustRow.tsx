@@ -75,17 +75,11 @@ export function TrustRow({
         <div className="orb orb--sage -right-24 -bottom-24 h-80 w-80 opacity-60 [animation-delay:-8s]" aria-hidden />
 
         <div className="relative grid gap-px sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((item, i) => (
+          {items.map((item) => (
             <div
               key={item.title}
               className="group relative flex flex-col gap-4 px-5 py-6 sm:px-7 sm:py-9"
             >
-              {i > 0 ? (
-                <span
-                  className="absolute top-6 bottom-6 left-0 hidden w-px bg-white/10 lg:block"
-                  aria-hidden
-                />
-              ) : null}
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[var(--pop)] transition duration-500 group-hover:bg-[var(--pop)] group-hover:text-[var(--pop-ink)] [&>svg]:h-5 [&>svg]:w-5">
                 {item.icon}
               </span>

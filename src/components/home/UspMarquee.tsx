@@ -29,10 +29,10 @@ export function UspMarquee({
 
   return (
     <div
-      className={`overflow-hidden border-y ${
+      className={`overflow-hidden ${
         dark
-          ? "border-white/10 bg-[var(--ink-deep)] text-white"
-          : "border-[var(--pop-ink)]/20 bg-[var(--pop)] text-[var(--pop-ink)]"
+          ? "bg-[var(--ink-deep)] text-white"
+          : "bg-[var(--pop)] text-[var(--pop-ink)]"
       }`}
     >
       <Marquee speed={38} flat>

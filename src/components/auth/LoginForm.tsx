@@ -21,7 +21,12 @@ function googleErrorMessage(code: string | null): string {
   return decodeURIComponent(code);
 }
 
-function LoginFormInner() {
+type LoginFormProps = {
+  modal?: boolean;
+  onSuccess?: () => void;
+};
+
+function LoginFormInner({ modal = false, onSuccess }: LoginFormProps) {
   const router = useRouter();
   const search = useSearchParams();
   const { refresh, user } = useAuth();
@@ -90,6 +95,8 @@ function LoginFormInner() {
         setStep("profile");
         setName(data.user?.name || "");
         setEmail(data.user?.email || "");
+      } else if (onSuccess) {
+        onSuccess();
       } else {
         router.push("/account");
         router.refresh();
@@ -161,8 +168,12 @@ function LoginFormInner() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not save profile");
       await refresh();
-      router.push("/account");
-      router.refresh();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push("/account");
+        router.refresh();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not finish signup");
     } finally {
@@ -203,8 +214,20 @@ function LoginFormInner() {
   };
 
   return (
-    <FadeIn className="mx-auto w-full max-w-md px-0 py-0 sm:px-4 sm:py-16">
-      <div className="min-h-[calc(100dvh-8rem)] border-0 bg-[var(--background)] p-5 sm:min-h-0 sm:rounded-2xl sm:border sm:border-[var(--ink)]/10 sm:bg-white/60 sm:p-8">
+    <FadeIn
+      className={
+        modal
+          ? "w-full"
+          : "mx-auto w-full max-w-md px-0 py-0 sm:px-4 sm:py-16"
+      }
+    >
+      <div
+        className={
+          modal
+            ? "bg-white p-1"
+            : "min-h-[calc(100dvh-8rem)] border-0 bg-[var(--background)] p-5 sm:min-h-0 sm:rounded-2xl sm:border sm:border-[var(--ink)]/10 sm:bg-white sm:p-8"
+        }
+      >
         <p className="text-[11px] font-extrabold tracking-[0.2em] text-[var(--moss)] uppercase">
           Member access
         </p>
@@ -450,26 +473,28 @@ function LoginFormInner() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-[var(--moss)]">
-          <Link href="/shop" className="underline">
-            Continue shopping
-          </Link>
-        </p>
+        {!modal ? (
+          <p className="mt-6 text-center text-xs text-[var(--moss)]">
+            <Link href="/shop" className="underline">
+              Continue shopping
+            </Link>
+          </p>
+        ) : null}
       </div>
     </FadeIn>
   );
 }
 
-export function LoginForm() {
+export function LoginForm(props: LoginFormProps = {}) {
   return (
     <Suspense
       fallback={
-        <div className="px-4 py-20 text-center text-sm text-[var(--moss)]">
+        <div className="px-4 py-12 text-center text-sm text-[var(--moss)]">
           Loading…
         </div>
       }
     >
-      <LoginFormInner />
+      <LoginFormInner {...props} />
     </Suspense>
   );
 }

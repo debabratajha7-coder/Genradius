@@ -102,7 +102,7 @@ export function Header() {
   const closeMenu = () => setMobileOpen(false);
 
   return (
-    <header className="sticky top-0 z-[55] border-b border-[var(--border)] bg-[var(--background)]/85 backdrop-blur-2xl pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-[55] bg-white/95 backdrop-blur-2xl pt-[env(safe-area-inset-top)]">
       {/* Mobile app bar — menu | logo | bag (no search) */}
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-3 lg:hidden">
         <button

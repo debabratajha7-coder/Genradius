@@ -40,6 +40,14 @@ export async function POST(req: Request) {
     );
   }
 
+  const session = await getUserSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please log in to place an order.", requireLogin: true },
+      { status: 401 },
+    );
+  }
+
   try {
     const body = (await req.json()) as {
       name?: string;
@@ -108,7 +116,6 @@ export async function POST(req: Request) {
       settings,
     );
     const id = orderNumber();
-    const session = await getUserSession();
     const line2 = String(body.line2 || "").trim();
     const snapshot = {
       fullName: address.name,

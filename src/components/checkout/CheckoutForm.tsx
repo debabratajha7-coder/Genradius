@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { LoginModal } from "@/components/auth/LoginModal";
 import { useCart } from "@/components/cart/CartProvider";
 import { INDIAN_STATES } from "@/lib/india-states";
 import { formatINR } from "@/lib/format";
@@ -20,6 +22,9 @@ type Settings = {
 
 export function CheckoutForm() {
   const { items, subtotal, clearCart } = useCart();
+  const { user, loading: authLoading, refresh: refreshAuth } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const promptedOnLoad = useRef(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"prepaid" | "cod">(
     "prepaid",
@@ -52,31 +57,44 @@ export function CheckoutForm() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    void fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then(async (data) => {
-        if (!data.user) return;
-        if (data.user.name) setName(data.user.name);
-        if (data.user.email) setEmail(data.user.email);
-        if (data.user.phone) setPhone(data.user.phone.replace(/^\+91/, ""));
-        const addrRes = await fetch("/api/account/addresses");
-        if (!addrRes.ok) return;
-        const { addresses } = await addrRes.json();
-        const def =
-          addresses?.find((a: { isDefault?: boolean }) => a.isDefault) ||
-          addresses?.[0];
-        if (!def) return;
-        setName(def.fullName || "");
-        setPhone(String(def.phone || "").replace(/^\+91/, ""));
-        setAddress(def.line1 || "");
-        setLine2(def.line2 || "");
-        setCity(def.city || "");
-        setState(def.state || "");
-        setPincode(def.pincode || "");
-      })
-      .catch(() => {});
+  const hydrateProfile = useCallback(async () => {
+    try {
+      const r = await fetch("/api/auth/me");
+      const data = await r.json();
+      if (!data.user) return;
+      if (data.user.name) setName((prev) => prev || data.user.name);
+      if (data.user.email) setEmail((prev) => prev || data.user.email);
+      if (data.user.phone)
+        setPhone((prev) => prev || data.user.phone.replace(/^\+91/, ""));
+      const addrRes = await fetch("/api/account/addresses");
+      if (!addrRes.ok) return;
+      const { addresses } = await addrRes.json();
+      const def =
+        addresses?.find((a: { isDefault?: boolean }) => a.isDefault) ||
+        addresses?.[0];
+      if (!def) return;
+      setName((prev) => prev || def.fullName || "");
+      setPhone((prev) => prev || String(def.phone || "").replace(/^\+91/, ""));
+      setAddress((prev) => prev || def.line1 || "");
+      setLine2((prev) => prev || def.line2 || "");
+      setCity((prev) => prev || def.city || "");
+      setState((prev) => prev || def.state || "");
+      setPincode((prev) => prev || def.pincode || "");
+    } catch {
+      // Ignore profile prefill failures.
+    }
   }, []);
+
+  useEffect(() => {
+    void hydrateProfile();
+  }, [hydrateProfile, user]);
+
+  useEffect(() => {
+    if (!authLoading && !user && items.length > 0 && !promptedOnLoad.current) {
+      promptedOnLoad.current = true;
+      setShowLoginModal(true);
+    }
+  }, [authLoading, user, items.length]);
 
   useEffect(() => {
     if (!/^\d{6}$/.test(pincode) || !items.length) {
@@ -143,6 +161,11 @@ export function CheckoutForm() {
   }
 
   async function pay() {
+    if (!user) {
+      setShowLoginModal(true);
+      setError("Please sign in to place your order.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -176,6 +199,12 @@ export function CheckoutForm() {
         }),
       });
       const data = await res.json();
+      if (res.status === 401 || data.requireLogin) {
+        setShowLoginModal(true);
+        setBusy(false);
+        setError(data.error || "Please sign in to place your order.");
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "Checkout failed");
       clearCart();
       window.location.href = data.redirectUrl;
@@ -215,6 +244,21 @@ export function CheckoutForm() {
         <h1 className="font-[family-name:var(--font-heavy)] text-4xl leading-[0.95] tracking-tight uppercase sm:text-5xl">
           Delivery & payment
         </h1>
+
+        {!authLoading && !user ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--ink)]/15 bg-[var(--accent-soft)] px-4 py-3">
+            <p className="text-xs font-bold text-[var(--ink)]">
+              Sign in is required before placing your order.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowLoginModal(true)}
+              className="btn-ink px-4 py-2 text-[11px]"
+            >
+              Sign in now
+            </button>
+          </div>
+        ) : null}
 
         <fieldset className="space-y-2 rounded-2xl border border-[var(--ink)]/12 bg-white p-4">
           <legend className="px-1 text-xs font-extrabold uppercase">
@@ -411,6 +455,16 @@ export function CheckoutForm() {
           </div>
         </dl>
       </aside>
+
+      <LoginModal
+        open={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onSuccess={() => {
+          setShowLoginModal(false);
+          setError("");
+          void refreshAuth().then(() => hydrateProfile());
+        }}
+      />
     </div>
   );
 }

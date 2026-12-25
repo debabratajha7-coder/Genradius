@@ -37,7 +37,7 @@ export function RadiusBand({
       <div className="orb orb--sand right-[-12%] bottom-[-10%] h-[34rem] w-[34rem] opacity-40 [animation-delay:-9s]" aria-hidden />
 
       {/* Giant word marquee */}
-      <div className="relative border-b border-white/10 py-3 sm:py-4">
+      <div className="relative py-3 sm:py-4">
         <Marquee speed={46} flat>
           {["Own your radius", "Widen the circle", "Zero blending in"].map(
             (t, i) => (
@@ -86,7 +86,7 @@ export function RadiusBand({
             </Link>
           </div>
 
-          <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 sm:mt-14 sm:gap-8">
+          <dl className="mt-10 grid grid-cols-3 gap-4 pt-6 sm:mt-14 sm:gap-8">
             {STATS.map((s) => (
               <div key={s.label}>
                 <dt className="font-[family-name:var(--font-heavy)] text-2xl leading-none tracking-wide text-white sm:text-4xl">

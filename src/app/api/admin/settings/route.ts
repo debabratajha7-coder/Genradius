@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
 import {
@@ -25,6 +26,7 @@ export async function PUT(req: Request) {
   try {
     const body = await req.json();
     const settings = await updateCheckoutSettings(body);
+    revalidatePath("/", "layout");
     return NextResponse.json(settings);
   } catch (e) {
     return NextResponse.json(

@@ -10,5 +10,7 @@ export async function GET() {
     codEnabled: s.codEnabled,
     emiEnabled: s.emiEnabled,
     codOtpRequired: s.codOtpRequired,
+    textColor: s.textColor,
+    festivePopup: s.festivePopup,
   });
 }
