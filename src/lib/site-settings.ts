@@ -56,7 +56,8 @@ export async function getCheckoutSettings(): Promise<CheckoutSettings> {
       pickupLocationName:
         String(doc.pickupLocationName || "").trim() || "Primary",
     });
-  } catch {
+  } catch (err) {
+    console.error("[site-settings] query failed:", err instanceof Error ? err.message : err);
     return withOtp({ ...DEFAULTS });
   }
 }

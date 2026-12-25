@@ -38,6 +38,7 @@ export function useMemoryCatalog(): boolean {
 async function resetMongooseForNewRequest(): Promise<void> {
   const conn = mongoose.connection as unknown as {
     readyState: number;
+    $wasForceClosed?: boolean;
     client?: { removeAllListeners?: () => void } | null;
     $initialConnection?: Promise<unknown> | null;
     close: (opts: { force: boolean; skipCloseClient: boolean }) => Promise<void>;
@@ -49,6 +50,8 @@ async function resetMongooseForNewRequest(): Promise<void> {
     // Ignore errors from a previous request's torn-down IoContext.
   }
 
+  conn.$wasForceClosed = false;
+
   if (conn.readyState === 0) return;
 
   // If a prior request was aborted while connecting (2) or disconnecting (3),
@@ -59,10 +62,13 @@ async function resetMongooseForNewRequest(): Promise<void> {
   }
 
   try {
+    // force: false prevents Mongoose from permanently flagging $wasForceClosed;
     // skipCloseClient avoids I/O on TCP sockets owned by a finished request.
-    await conn.close({ force: true, skipCloseClient: true });
+    await conn.close({ force: false, skipCloseClient: true });
   } catch {
     conn.readyState = 0;
+  } finally {
+    conn.$wasForceClosed = false;
   }
 }
 
@@ -103,6 +109,7 @@ export async function connectDB(): Promise<typeof mongoose | null> {
       cached.conn = conn;
       return conn;
     })().catch((error) => {
+      console.error("[db] connectDB (workers) failed:", error instanceof Error ? error.message : error);
       if (cached.cfContext === cfContext) {
         cached.conn = null;
         cached.promise = null;

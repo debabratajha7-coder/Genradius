@@ -182,7 +182,8 @@ export async function getProducts(opts?: {
     return rows.map((r) =>
       toProductLean(r as unknown as Record<string, unknown>),
     );
-  } catch {
+  } catch (err) {
+    console.error("[products] getProducts failed:", err instanceof Error ? err.message : err);
     if (useMemoryCatalog()) return filterMemoryProducts(opts);
     return [];
   }
@@ -203,7 +204,8 @@ export async function getProductBySlug(
     }).lean();
     if (!row) return null;
     return toProductLean(row as unknown as Record<string, unknown>);
-  } catch {
+  } catch (err) {
+    console.error("[products] getProductBySlug failed:", err instanceof Error ? err.message : err);
     if (useMemoryCatalog()) {
       return memoryProducts().find((p) => p.slug === slug) ?? null;
     }
